@@ -293,11 +293,11 @@ export class TunnelScene {
     const scrollVel = Math.abs(this.smoothProgress - this.lastProgress) / Math.max(dt, 0.001);
     this.lastProgress = this.smoothProgress;
 
-    const targetWarp = Math.min(1.5, scrollVel * 1.65 + Math.sin(this.smoothProgress * Math.PI) * 0.45);
-    this.warpEnergy += (targetWarp - this.warpEnergy) * (1 - Math.exp(-dt * 5.0));
+    const targetWarp = Math.min(2.2, scrollVel * 2.55 + Math.sin(this.smoothProgress * Math.PI) * 0.72);
+    this.warpEnergy += (targetWarp - this.warpEnergy) * (1 - Math.exp(-dt * 5.6));
 
-    // Endless smooth dive speed through molten gradient light
-    this.travelZ += dt * (1.85 + this.warpEnergy * 4.2);
+    // Fast exhilarating dive speed launching straight into Tom's new world!
+    this.travelZ += dt * (2.35 + this.warpEnergy * 7.8);
 
     this.smoothPointer.lerp(this.targetPointer, 1 - Math.exp(-dt * 3.5));
 

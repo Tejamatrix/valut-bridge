@@ -133,7 +133,17 @@ body {
   cursor: pointer;
 }
 
+.svg-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .hero-inner {
+  position: relative;
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -145,10 +155,18 @@ body {
 
 .hero-title-wrap,
 .hero-subtitle-wrap {
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
+}
+
+.hero-title-wrap {
+  position: relative;
+  padding: 10px 18px;
+  cursor: default;
 }
 
 .hero-title {
+  position: relative;
+  display: inline-block;
   font-family: var(--font-sans);
   font-size: clamp(3.4rem, 9.6vw, 9.2rem);
   font-weight: 600;
@@ -158,7 +176,38 @@ body {
   text-shadow:
     0 6px 42px rgba(8, 6, 13, 0.62),
     0 0 68px rgba(149, 0, 255, 0.24);
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
+}
+
+.hero-title-base {
+  display: block;
+}
+
+/* Cursor-following glass highlight + subtle prism sheen clipped directly to the letters */
+.hero-title-sheen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  text-shadow: none;
+  background: radial-gradient(
+    circle 210px at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 1) 0%,
+    rgba(195, 242, 255, 0.85) 28%,
+    rgba(235, 185, 255, 0.55) 54%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 18px rgba(210, 240, 255, 0.55));
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-title-wrap.is-glass .hero-title-sheen {
+  opacity: 1;
 }
 
 .hero-subtitle {
@@ -1184,16 +1233,17 @@ body {
 }
 
 /* =====================================================
-   SECTION 6 — CINEMATIC COLORFUL GRADIENT TUNNEL DIVE
+   SECTION 6–7 — UNIFIED SPIRAL PORTAL -> BLACK -> TOM'S WORLD
+   Single sticky 100vh stage guarantees ZERO split seam!
    ===================================================== */
-.tunnel-section {
+.portal-section {
   position: relative;
   width: 100%;
-  height: 360vh;
-  background-color: #050209;
+  height: 300vh;
+  background-color: #010103;
 }
 
-.tunnel-sticky {
+.portal-sticky {
   position: sticky;
   top: 0;
   width: 100%;
@@ -1202,6 +1252,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  background-color: #010103;
 }
 
 .tunnel-canvas {
@@ -1225,61 +1276,148 @@ body {
   );
 }
 
-.tunnel-overlay {
+/* Pure pitch-black blackout curtain bridging spiral tunnel cleanly into blank void */
+.portal-blackout {
   position: absolute;
   inset: 0;
   z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background-color: #010103;
+}
+
+/* Tom's interactive 3D studio overlaid directly on top of the blackout void */
+.tom-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  background: #010103;
+  overflow: hidden;
+  transition: opacity 0.45s ease;
+}
+
+.tom-layer.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tom-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* Cute floating "Hi!" speech bubble right after Tom drops from the sky */
+.tom-hi-bubble {
+  position: absolute;
+  left: 50%;
+  top: 23%;
+  z-index: 5;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border-bottom-left-radius: 6px;
+  background: rgba(246, 252, 255, 0.96);
+  color: #060911;
+  font-family: var(--font-sans);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(84, 240, 255, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(26%, 18px) scale(0.6);
+  transition:
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tom-hi-bubble.is-visible {
+  opacity: 1;
+  transform: translate(26%, 0) scale(1);
+}
+
+/* Cinematic "Scroll down" reveal positioned cleanly in pitch-black headroom above jumping Tom */
+.tom-charged-cue {
+  position: absolute;
+  top: clamp(20px, 3.8vh, 44px);
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
-  padding: 0 28px;
   pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.tunnel-overlay--outro {
   opacity: 0;
+  filter: blur(8px);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.tunnel-eyebrow {
+.tom-charged-cue.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  filter: blur(0px);
+}
+
+.tom-charged-eyebrow {
   font-family: var(--font-mono);
-  font-size: clamp(0.68rem, 0.95vw, 0.82rem);
-  letter-spacing: 0.28em;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 2px 16px rgba(6, 2, 12, 0.88);
-  margin-bottom: 16px;
+  font-size: clamp(0.6rem, 0.8vw, 0.7rem);
+  letter-spacing: 0.32em;
+  color: rgba(110, 255, 198, 0.92);
+  text-shadow: 0 0 18px rgba(68, 255, 182, 0.55);
+  margin-bottom: 6px;
 }
 
-.tunnel-title {
+.tom-charged-title {
   font-family: var(--font-sans);
-  font-size: clamp(2.8rem, 7vw, 6.4rem);
-  font-weight: 600;
+  font-size: clamp(1.9rem, 3.6vw, 3.15rem);
+  font-weight: 500;
   line-height: 0.98;
-  letter-spacing: -0.042em;
-  color: #ffffff;
+  letter-spacing: -0.04em;
+  color: rgba(252, 254, 255, 0.98);
   text-shadow:
-    0 8px 40px rgba(6, 2, 12, 0.75),
-    0 0 60px rgba(255, 0, 184, 0.35);
+    0 8px 36px rgba(0, 0, 0, 0.9),
+    0 0 42px rgba(72, 255, 196, 0.32);
 }
 
-.tunnel-title em {
+.tom-charged-title em {
   font-family: 'Instrument Serif', Georgia, serif;
   font-style: italic;
   font-weight: 400;
-  font-size: 1.08em;
+  font-size: 1.1em;
+  color: #82ffcb;
 }
 
-.tunnel-sub {
-  margin-top: 18px;
-  font-family: var(--font-mono);
-  font-size: clamp(0.82rem, 1.3vw, 1.08rem);
-  letter-spacing: 0.14em;
-  color: rgba(255, 238, 250, 0.82);
+.tom-scroll-arrow {
+  margin-top: 4px;
+  font-size: 1.15rem;
+  color: rgba(130, 255, 203, 0.92);
+  text-shadow: 0 0 14px rgba(80, 255, 190, 0.75);
+  animation: tomScrollBob 1.6s ease-in-out infinite;
 }
 
-.tunnel-hud {
+@keyframes tomScrollBob {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(7px);
+    opacity: 1;
+  }
+}
+
+.tom-hud {
   position: absolute;
   bottom: clamp(22px, 3.6vh, 38px);
   left: 50%;
@@ -1287,26 +1425,54 @@ body {
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 7px 16px;
+  gap: 10px;
+  padding: 8px 18px;
   border-radius: 999px;
-  background: rgba(8, 4, 14, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(8, 8, 12, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.18em;
-  color: rgba(255, 245, 255, 0.85);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: rgba(235, 240, 246, 0.88);
+  white-space: nowrap;
   pointer-events: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  transition: border-color 0.4s ease;
 }
 
-.tunnel-hud-dot {
-  width: 5px;
-  height: 5px;
+.tom-hud.is-charged {
+  border-color: rgba(94, 255, 188, 0.42);
+}
+
+.tom-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #ff00b8;
-  box-shadow: 0 0 10px #ff00b8;
+  background: #5ef0ff;
+  box-shadow: 0 0 12px #5ef0ff;
+  transition: background 0.35s ease, box-shadow 0.35s ease;
+}
+
+.tom-dot.is-charged {
+  background: #5effb4;
+  box-shadow: 0 0 14px #5effb4;
+}
+
+.tom-dot.is-crying {
+  background: #5cb8ff;
+  box-shadow: 0 0 14px #5cb8ff;
+}
+
+.tom-name {
+  font-weight: 500;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.tom-sep {
+  opacity: 0.45;
 }
 
 /* =====================================================

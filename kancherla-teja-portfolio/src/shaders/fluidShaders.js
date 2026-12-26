@@ -14,7 +14,8 @@ export const fluidFragmentShader = /* glsl */ `
 
   uniform float uTime;
   uniform float uScroll;
-  uniform float uThemeMix;        // 0.0 = Hero purple/pink silk, 1.0 = Section 2 black/red silk
+  uniform float uThemeMix;        // 0.0 = Hero purple/pink silk -> 0.5 = dark swirling purple -> 1.0 = Section 2 black/red
+  uniform float uDiveSwirl;       // Bell curve peaking mid-scroll as camera dives into water
   uniform vec2 uResolution;
   uniform vec2 uPointer;
 
@@ -114,10 +115,18 @@ export const fluidFragmentShader = /* glsl */ `
 
     vec2 frame = (uv - 0.5) * 2.0;
     vec2 centered = (uv - 0.5) * vec2(aspect, 1.0);
-    vec2 p = centered * 0.78 + uPointer * 0.06;
 
-    // Slow, continuous non-periodic cinematic motion
-    float t = uTime * 0.13;
+    // Cinematic dive vortex swirl + zoom-in as user scrolls from Hero -> About
+    float diveR = length(centered);
+    float swirlAngle = uDiveSwirl * 1.48 * exp(-diveR * 1.05);
+    float sc = cos(swirlAngle);
+    float ss = sin(swirlAngle);
+    vec2 swirled = mat2(sc, -ss, ss, sc) * centered;
+    float diveZoom = 1.0 - uDiveSwirl * 0.24 - uThemeMix * 0.08;
+    vec2 p = swirled * 0.78 * diveZoom + uPointer * 0.06;
+
+    // Slow, continuous non-periodic cinematic motion (accelerates gently inside swirl dive)
+    float t = uTime * 0.13 + uDiveSwirl * 0.26;
     vec2 driftA = vec2(t * 0.31 + sin(t * 0.19) * 0.55,  t * 0.23 + cos(t * 0.13) * 0.42 - uScroll * 0.22);
     vec2 driftB = vec2(-t * 0.27 + cos(t * 0.17) * 0.48, t * 0.19 + sin(t * 0.23) * 0.38);
     vec2 driftC = vec2(t * 0.17 + sin(t * 0.11) * 0.62, -t * 0.21 + cos(t * 0.15) * 0.45);
@@ -181,16 +190,34 @@ export const fluidFragmentShader = /* glsl */ `
     float zoneCoral   = smoothstep(-0.12, 0.90, cos(ang - 2.25));
     float zoneOrange  = smoothstep(0.12, 0.96, cos(ang - 2.65));
 
-    // Smoothly morph every palette tone from Hero Purple/Pink Silk -> Black & Crimson Red
+    // Two-stage cinematic color arc:
+    //   0.0 -> 0.5: Hero silk deepens into swirling DARK MIDNIGHT PURPLE
+    //   0.5 -> 1.0: Dark purple transitions smoothly into Section 2 OBSIDIAN BLACK & CRIMSON RED
     float m = smoothstep(0.0, 1.0, clamp(uThemeMix, 0.0, 1.0));
-    vec3 cBlack    = mix(uColorBlack,      uRedBlack,    m);
-    vec3 cMidnight = mix(uColorMidnight,   uRedMidnight, m);
-    vec3 cViolet   = mix(uColorViolet,     uRedDeep,     m);
-    vec3 cNeon     = mix(uColorNeonPurple, uRedVelvet,   m);
-    vec3 cMagenta  = mix(uColorMagenta,    uRedCrimson,  m);
-    vec3 cPink     = mix(uColorPink,       uRedScarlet,  m);
-    vec3 cCoral    = mix(uColorCoral,      uRedRose,     m);
-    vec3 cOrange   = mix(uColorOrange,     uRedEmber,    m);
+    float purpleStage = sin(m * 3.14159265); // Peaks right at mid-dive!
+    float redStage = smoothstep(0.42, 1.0, m);
+
+    vec3 cBlack    = mix(uColorBlack,      uRedBlack,    redStage);
+    vec3 cMidnight = mix(uColorMidnight,   uRedMidnight, redStage);
+    vec3 cViolet   = mix(uColorViolet,     uRedDeep,     redStage);
+    vec3 cNeon     = mix(uColorNeonPurple, uRedVelvet,   redStage);
+    vec3 cMagenta  = mix(uColorMagenta,    uRedCrimson,  redStage);
+    vec3 cPink     = mix(uColorPink,       uRedScarlet,  redStage);
+    vec3 cCoral    = mix(uColorCoral,      uRedRose,     redStage);
+    vec3 cOrange   = mix(uColorOrange,     uRedEmber,    redStage);
+
+    // Mid-dive dark swirling purple immersion
+    vec3 dpDeep    = vec3(0.028, 0.008, 0.068);
+    vec3 dpMid     = vec3(0.115, 0.018, 0.255);
+    vec3 dpViolet  = vec3(0.275, 0.015, 0.580);
+    cBlack    = mix(cBlack,    dpDeep,   purpleStage * 0.85);
+    cMidnight = mix(cMidnight, dpMid,    purpleStage * 0.82);
+    cViolet   = mix(cViolet,   dpViolet, purpleStage * 0.65);
+    cNeon     = mix(cNeon,     dpViolet, purpleStage * 0.62);
+    cMagenta  = mix(cMagenta,  dpMid,    purpleStage * 0.58);
+    cPink     = mix(cPink,     dpMid,    purpleStage * 0.65);
+    cCoral    = mix(cCoral,    dpDeep,   purpleStage * 0.72);
+    cOrange   = mix(cOrange,   dpDeep,   purpleStage * 0.78);
 
     vec3 col = cBlack;
 
@@ -237,9 +264,9 @@ export const fluidFragmentShader = /* glsl */ `
     col = mix(col, mix(cBlack, cMidnight, 0.22 * wViolet), clamp(darkCore * mix(0.82, 0.94, m) - gentleSweep * 0.28, 0.0, 0.95));
 
     // Reinforce rich obsidian black & deep crimson tone in Section 2 (zero pastel/peach bleed)
-    if (m > 0.001) {
+    if (redStage > 0.001) {
       vec3 redGraded = col * vec3(1.06, 0.62, 0.64);
-      col = mix(col, redGraded, m * 0.72);
+      col = mix(col, redGraded, redStage * 0.72);
     }
 
     gl_FragColor = vec4(col, 1.0);
@@ -296,6 +323,98 @@ export const gaussianBlurFragmentShader = /* glsl */ `
   }
 `;
 
+export const waterClearFragmentShader = /* glsl */ `
+  precision highp float;
+  void main() {
+    gl_FragColor = vec4(0.5, 0.5, 0.0, 1.0);
+  }
+`;
+
+export const waterSimFragmentShader = /* glsl */ `
+  precision highp float;
+
+  varying vec2 vUv;
+
+  uniform sampler2D uWaterPrev;
+  uniform vec2 uTexelSize;
+  uniform float uAspect;
+  uniform vec2 uPointerUv;
+  uniform vec2 uPrevPointerUv;
+  uniform float uPointerSpeed;
+  uniform float uClickSplash;
+  uniform float uDamping;
+  uniform vec2 uAutoDropUv;
+  uniform float uAutoDropAmp;
+
+  float decodeH(float v) {
+    return (v - 0.5) * 2.0;
+  }
+
+  // Distance from point p to line segment a-b in aspect-corrected space
+  float segDist(vec2 p, vec2 a, vec2 b, float aspect) {
+    vec2 pa = (p - a) * vec2(aspect, 1.0);
+    vec2 ba = (b - a) * vec2(aspect, 1.0);
+    float denom = max(dot(ba, ba), 1e-6);
+    float h = clamp(dot(pa, ba) / denom, 0.0, 1.0);
+    return length(pa - ba * h);
+  }
+
+  void main() {
+    vec4 state = texture2D(uWaterPrev, vUv);
+    float currH = decodeH(state.r);
+    float prevH = decodeH(state.g);
+
+    // 9-tap isotropic wave stencil eliminates diagonal grid ringing & stipple!
+    float hL  = decodeH(texture2D(uWaterPrev, vUv + vec2(-uTexelSize.x,  0.0)).r);
+    float hR  = decodeH(texture2D(uWaterPrev, vUv + vec2( uTexelSize.x,  0.0)).r);
+    float hD  = decodeH(texture2D(uWaterPrev, vUv + vec2( 0.0, -uTexelSize.y)).r);
+    float hU  = decodeH(texture2D(uWaterPrev, vUv + vec2( 0.0,  uTexelSize.y)).r);
+    float hLD = decodeH(texture2D(uWaterPrev, vUv + vec2(-uTexelSize.x, -uTexelSize.y)).r);
+    float hRD = decodeH(texture2D(uWaterPrev, vUv + vec2( uTexelSize.x, -uTexelSize.y)).r);
+    float hLU = decodeH(texture2D(uWaterPrev, vUv + vec2(-uTexelSize.x,  uTexelSize.y)).r);
+    float hRU = decodeH(texture2D(uWaterPrev, vUv + vec2( uTexelSize.x,  uTexelSize.y)).r);
+
+    // Weighted isotropic average (20% corners, 80% cardinals -> buttery circular ripples!)
+    float avg = ((hL + hR + hU + hD) * 0.20 + (hLD + hRD + hLU + hRU) * 0.05) * 2.0;
+    float nextH = avg - prevH;
+    nextH *= uDamping;
+
+    // Gentle screen-edge reflection softness (absorbs runaway standing waves)
+    float edgeFade =
+      smoothstep(0.0, 0.035, vUv.x) * smoothstep(1.0, 0.965, vUv.x) *
+      smoothstep(0.0, 0.035, vUv.y) * smoothstep(1.0, 0.965, vUv.y);
+    nextH *= mix(0.88, 1.0, edgeFade);
+
+    // Continuous pointer splash wake along segment from previous -> current cursor
+    if (uPointerSpeed > 0.0004) {
+      float d = segDist(vUv, uPrevPointerUv, uPointerUv, uAspect);
+      float radius = 0.030 + min(uPointerSpeed * 0.28, 0.022);
+      float drop = exp(-(d * d) / (radius * radius));
+      float rim = exp(-pow((d - radius * 1.48) / (radius * 0.78), 2.0));
+      float strength = clamp(uPointerSpeed * 12.0, 0.06, 0.34);
+      nextH += (-drop * 0.65 + rim * 0.36) * strength;
+    }
+
+    // Soft circular plunge splash ring on click/tap
+    if (uClickSplash > 0.001) {
+      float cd = length((vUv - uPointerUv) * vec2(uAspect, 1.0));
+      float cDrop = exp(-(cd * cd) / (0.048 * 0.048));
+      float cRing = exp(-pow((cd - 0.078) / 0.026, 2.0));
+      nextH += (-cDrop * 0.62 + cRing * 0.38) * uClickSplash;
+    }
+
+    // Subtle ambient raindrop so the water feels quietly alive even idle
+    if (uAutoDropAmp > 0.001) {
+      float ad = length((vUv - uAutoDropUv) * vec2(uAspect, 1.0));
+      float aDrop = exp(-(ad * ad) / (0.028 * 0.028));
+      nextH -= aDrop * uAutoDropAmp;
+    }
+
+    nextH = clamp(nextH, -1.0, 1.0);
+    gl_FragColor = vec4(0.5 + 0.5 * nextH, 0.5 + 0.5 * currH, 0.0, 1.0);
+  }
+`;
+
 export const compositeFragmentShader = /* glsl */ `
   precision highp float;
 
@@ -304,9 +423,12 @@ export const compositeFragmentShader = /* glsl */ `
   uniform sampler2D uTexBase;
   uniform sampler2D uTexBlurMid;
   uniform sampler2D uTexBlurWide;
+  uniform sampler2D uTexWater;
+  uniform vec2 uWaterTexel;
   uniform vec3 uColorBlack;
   uniform vec3 uColorMidnight;
   uniform float uThemeMix;
+  uniform float uDiveSwirl;
   uniform float uTime;
 
   float hash12(vec2 p) {
@@ -315,24 +437,91 @@ export const compositeFragmentShader = /* glsl */ `
     return fract((p3.x + p3.y) * p3.z);
   }
 
-  void main() {
-    vec3 baseCol  = texture2D(uTexBase, vUv).rgb;
-    vec3 midBlur  = texture2D(uTexBlurMid, vUv).rgb;
-    vec3 wideBlur = texture2D(uTexBlurWide, vUv).rgb;
+  float readWater(vec2 uv) {
+    return (texture2D(uTexWater, clamp(uv, 0.0, 1.0)).r - 0.5) * 2.0;
+  }
 
-    float m = smoothstep(0.0, 1.0, clamp(uThemeMix, 0.0, 1.0));
+  vec3 sampleSilk(vec2 uv, float m) {
+    vec3 baseCol  = texture2D(uTexBase, clamp(uv, 0.0, 1.0)).rgb;
+    vec3 midBlur  = texture2D(uTexBlurMid, clamp(uv, 0.0, 1.0)).rgb;
+    vec3 wideBlur = texture2D(uTexBlurWide, clamp(uv, 0.0, 1.0)).rgb;
 
-    // Hero stays crisper satin silk; Section 2 gently softens into a lush blurred black/red gradient
     vec3 diffused = mix(baseCol, midBlur, mix(0.50, 0.72, m));
     diffused = mix(diffused, wideBlur, mix(0.26, 0.44, m));
 
-    // Lush satin neon bloom in linear HDR
     float lumWide = dot(wideBlur, vec3(0.2126, 0.7152, 0.0722));
     float lumMid  = dot(midBlur,  vec3(0.2126, 0.7152, 0.0722));
     vec3 bloomWide = wideBlur * smoothstep(0.02, 0.52, lumWide) * mix(0.44, 0.36, m);
     vec3 bloomMid  = midBlur  * smoothstep(0.04, 0.62, lumMid)  * mix(0.22, 0.16, m);
+    return diffused + bloomWide + bloomMid;
+  }
 
-    vec3 col = diffused + bloomWide + bloomMid;
+  void main() {
+    float m = smoothstep(0.0, 1.0, clamp(uThemeMix, 0.0, 1.0));
+
+    // Optical water effect scoped to Hero + gentle dive surge on transition into About
+    float waterMask = 1.0 - smoothstep(0.08, 0.78, m);
+
+    // Camera underwater dive lensing & concentric break-through ripple
+    vec2 diveCentered = vUv - 0.5;
+    float diveDist = length(diveCentered);
+    vec2 diveDir = diveCentered / max(diveDist, 0.0001);
+    float diveRing = sin(diveDist * 20.0 - uThemeMix * 16.0) * exp(-diveDist * 1.45);
+    vec2 diveWarp = diveDir * (diveRing * 0.024 + diveDist * 0.045) * uDiveSwirl;
+
+    vec3 col;
+    if (waterMask > 0.001 || uDiveSwirl > 0.001) {
+      float hC = readWater(vUv);
+      float hL = readWater(vUv - vec2(uWaterTexel.x, 0.0));
+      float hR = readWater(vUv + vec2(uWaterTexel.x, 0.0));
+      float hD = readWater(vUv - vec2(0.0, uWaterTexel.y));
+      float hU = readWater(vUv + vec2(0.0, uWaterTexel.y));
+
+      // Physical surface normal from heightfield gradient (delicate thin crystal water)
+      float dx = (hR - hL) * 2.9;
+      float dy = (hU - hD) * 2.9;
+      vec3 N = normalize(vec3(-dx, -dy, 1.0));
+      float slopeMag = length(vec2(dx, dy));
+
+      // Delicate Snell-like refraction + dive lensing + subtle crystal RGB chromatic dispersion
+      vec2 refractOffset = N.xy * 0.036 * waterMask + diveWarp;
+      float chromaSpread = 0.14 + uDiveSwirl * 0.24;
+      vec3 colR = sampleSilk(vUv + refractOffset * (1.0 + chromaSpread), m);
+      vec3 colG = sampleSilk(vUv + refractOffset, m);
+      vec3 colB = sampleSilk(vUv + refractOffset * (1.0 - chromaSpread), m);
+      col = vec3(colR.r, colG.g, colB.b);
+
+      // Soft underwater caustic convergence beneath curved crests
+      float laplacian = (hL + hR + hU + hD) - 4.0 * hC;
+      float caustic = pow(clamp(-laplacian * 3.4, 0.0, 1.0), 1.6);
+      col += mix(vec3(0.95, 0.86, 1.0), vec3(0.80, 0.94, 1.0), 0.5) * caustic * (0.28 * waterMask + uDiveSwirl * 0.14);
+
+      // Crisp yet delicate overhead studio specular highlights (crystal water, not chrome/gel)
+      vec3 V = vec3(0.0, 0.0, 1.0);
+      vec3 L1 = normalize(vec3(-0.34, 0.56, 0.75));
+      vec3 H1 = normalize(L1 + V);
+      float specTight1 = pow(max(dot(N, H1), 0.0), 120.0);
+      float specSoft1  = pow(max(dot(N, H1), 0.0), 26.0);
+
+      vec3 L2 = normalize(vec3(0.55, -0.28, 0.78));
+      vec3 H2 = normalize(L2 + V);
+      float specTight2 = pow(max(dot(N, H2), 0.0), 92.0);
+
+      float wetMask = smoothstep(0.012, 0.24, slopeMag) * waterMask;
+      vec3 specColor =
+        vec3(1.0, 0.98, 1.0) * (specTight1 * 0.72 + specSoft1 * 0.13) +
+        vec3(0.90, 0.84, 1.0) * (specTight2 * 0.36);
+      col += specColor * wetMask;
+
+      // Subtle translucent meniscus rim shading enhancing depth illusion inside the screen
+      float troughShade = clamp(hC * 0.09, -0.06, 0.07) * waterMask;
+      col += col * troughShade;
+
+      // Soft underwater depth darkening right as camera plunges beneath the surface
+      col *= 1.0 - uDiveSwirl * 0.22 * smoothstep(0.1, 1.0, diveDist);
+    } else {
+      col = sampleSilk(vUv, m);
+    }
 
     // Brighter, shinier filmic curve preserving deep rich blacks & vibrant hues
     col = col / (col + vec3(mix(0.76, 0.88, m))) * mix(1.56, 1.44, m);

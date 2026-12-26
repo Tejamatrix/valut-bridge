@@ -20,6 +20,30 @@
     <!-- Soft ambient edge scrim for crisp dark legibility in Section 2 -->
     <div class="about-scrim" aria-hidden="true"></div>
 
+    <!-- Zero-size SVG optical glass refraction filter activated smoothly on Hero name hover -->
+    <svg class="svg-filters" aria-hidden="true" width="0" height="0">
+      <defs>
+        <filter id="hero-glass-filter" x="-12%" y="-24%" width="124%" height="148%" color-interpolation-filters="sRGB">
+          <feTurbulence
+            id="glass-turb"
+            type="fractalNoise"
+            baseFrequency="0.008 0.014"
+            numOctaves="1"
+            seed="5"
+            result="noise"
+          />
+          <feDisplacementMap
+            id="glass-disp"
+            in="SourceGraphic"
+            in2="noise"
+            scale="0"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    </svg>
+
     <main id="smooth-content">
       <!-- SECTION 1: Hero -->
       <section class="hero-section" id="hero">
@@ -62,8 +86,11 @@
         </div>
 
         <div class="hero-inner">
-          <div class="hero-title-wrap">
-            <h1 class="hero-title">Teja Kancherla</h1>
+          <div class="hero-title-wrap" id="hero-title-wrap">
+            <h1 class="hero-title" id="hero-title">
+              <span class="hero-title-base">Teja Kancherla</span>
+              <span class="hero-title-sheen" aria-hidden="true">Teja Kancherla</span>
+            </h1>
           </div>
           <div class="hero-subtitle-wrap">
             <p class="hero-subtitle">#ForwardDeployedEngineer</p>
@@ -519,27 +546,36 @@
         </aside>
       </section>
 
-      <!-- SECTION 6: Cinematic Infinite Colorful Gradient Circular-Loop Tunnel Dive -->
-      <section class="tunnel-section" id="tunnel" aria-label="Cinematic Tunnel Dive">
-        <div class="tunnel-sticky">
+      <!-- UNIFIED PORTAL -> BLANK BLACK -> TOM FALLS FROM SKY & SAYS HI -->
+      <section class="portal-section" id="tunnel" aria-label="Spiral Portal to Tom's World">
+        <div class="portal-sticky" id="tom-world">
+          <!-- Layer 0: Fast pure spiral gradient tunnel (zero text) -->
           <canvas id="tunnel-canvas" class="tunnel-canvas" aria-hidden="true"></canvas>
           <div class="tunnel-vignette" aria-hidden="true"></div>
 
-          <div class="tunnel-overlay tunnel-overlay--intro" id="tunnel-intro">
-            <span class="tunnel-eyebrow">KEEP SCROLLING TO DIVE</span>
-            <h2 class="tunnel-title">Into the <em>spectrum.</em></h2>
-          </div>
+          <!-- Layer 1: Seamless pitch-black blackout curtain (zero split seam!) -->
+          <div class="portal-blackout" id="portal-blackout" aria-hidden="true"></div>
 
-          <div class="tunnel-overlay tunnel-overlay--outro" id="tunnel-outro">
-            <span class="tunnel-eyebrow">SIGNAL LOCKED</span>
-            <h2 class="tunnel-title">Teja <em>Kancherla.</em></h2>
-            <p class="tunnel-sub">#ForwardDeployedEngineer</p>
-          </div>
+          <!-- Layer 2: Tom's pitch-black interactive 3D studio world -->
+          <div class="tom-layer" id="tom-layer">
+            <canvas id="tom-canvas" class="tom-canvas"></canvas>
 
-          <div class="tunnel-hud" aria-hidden="true">
-            <span id="tunnel-depth">DEPTH · 000%</span>
-            <span class="tunnel-hud-dot"></span>
-            <span id="tunnel-warp">WARP 1.0×</span>
+            <!-- Cute floating "Hi!" greeting right after Tom lands from the sky -->
+            <div class="tom-hi-bubble" id="tom-hi-bubble" aria-hidden="true">Hi!</div>
+
+            <!-- Soft cinematic "Scroll down" cue revealed when Tom is connected & charged -->
+            <div class="tom-charged-cue" id="tom-charged-cue" aria-hidden="true">
+              <span class="tom-charged-eyebrow">POWER 100% · CONNECTED</span>
+              <p class="tom-charged-title">Scroll <em>down</em></p>
+              <span class="tom-scroll-arrow">↓</span>
+            </div>
+
+            <div class="tom-hud" id="tom-hud" aria-hidden="true">
+              <span class="tom-dot" id="tom-dot"></span>
+              <span class="tom-name">tom</span>
+              <span class="tom-sep">·</span>
+              <span id="tom-hint">drag cable to Tom · click Tom to cry</span>
+            </div>
           </div>
         </div>
       </section>

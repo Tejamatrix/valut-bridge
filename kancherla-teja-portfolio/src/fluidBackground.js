@@ -3,6 +3,8 @@ import {
   fullscreenVertexShader,
   fluidFragmentShader,
   gaussianBlurFragmentShader,
+  waterClearFragmentShader,
+  waterSimFragmentShader,
   compositeFragmentShader,
 } from './shaders/fluidShaders.js';
 
@@ -22,10 +24,20 @@ export class FluidBackground {
     // Pre-allocated state vectors (zero GC churn in animation loop)
     this.targetPointer = new THREE.Vector2(0, 0);
     this.smoothPointer = new THREE.Vector2(0, 0);
+    this.pointerUv = new THREE.Vector2(0.5, 0.5);
+    this.prevPointerUv = new THREE.Vector2(0.5, 0.5);
+    this.hasPointerMoved = false;
+    this.pointerMovedThisFrame = false;
+    this.clickSplash = 0;
+    this.diveSplashAmp = 0;
+    this.autoDropTimer = 1.6;
+    this.autoDropUv = new THREE.Vector2(0.5, 0.5);
     this.targetScroll = 0;
     this.smoothScroll = 0;
     this.targetThemeMix = 0;
     this.smoothThemeMix = 0;
+    this.targetDiveSwirl = 0;
+    this.smoothDiveSwirl = 0;
     this.resolution = new THREE.Vector2(1, 1);
 
     this.width = window.innerWidth;
@@ -94,6 +106,13 @@ export class FluidBackground {
     // Wide atmospheric scatter / bloom at 0.2x resolution
     this.rtBlurWideA = this._createRT(rw * 0.2, rh * 0.2);
     this.rtBlurWideB = this._createRT(rw * 0.2, rh * 0.2);
+
+    // Ping-pong shallow-water heightfield simulation targets (crisp, fast, stable)
+    const aspect = this.width / Math.max(this.height, 1);
+    this.waterW = Math.min(360, Math.max(160, Math.round(220 * aspect)));
+    this.waterH = 220;
+    this.rtWaterA = this._createRT(this.waterW, this.waterH);
+    this.rtWaterB = this._createRT(this.waterW, this.waterH);
   }
 
   _initScene() {
@@ -110,6 +129,7 @@ export class FluidBackground {
         uTime: { value: this.elapsedTime },
         uScroll: { value: 0 },
         uThemeMix: { value: 0 },
+        uDiveSwirl: { value: 0 },
         uResolution: { value: this.resolution },
         uPointer: { value: this.smoothPointer },
         uColorBlack: { value: new THREE.Color('#08060D') },
@@ -139,7 +159,34 @@ export class FluidBackground {
     this.blurWideHMat = this._createBlurMaterial(new THREE.Vector2(1, 0), 2.95);
     this.blurWideVMat = this._createBlurMaterial(new THREE.Vector2(0, 1), 2.95);
 
-    // Pass 6: Soft-focus composite + controlled bloom + micro-dither
+    // Pass 5b: Shallow-water ping-pong wave simulation (Hero page only)
+    this.waterClearMat = new THREE.ShaderMaterial({
+      vertexShader: fullscreenVertexShader,
+      fragmentShader: waterClearFragmentShader,
+      depthTest: false,
+      depthWrite: false,
+    });
+
+    this.waterSimMat = new THREE.ShaderMaterial({
+      vertexShader: fullscreenVertexShader,
+      fragmentShader: waterSimFragmentShader,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        uWaterPrev: { value: this.rtWaterA.texture },
+        uTexelSize: { value: new THREE.Vector2(1 / this.waterW, 1 / this.waterH) },
+        uAspect: { value: this.width / Math.max(this.height, 1) },
+        uPointerUv: { value: this.pointerUv },
+        uPrevPointerUv: { value: this.prevPointerUv },
+        uPointerSpeed: { value: 0 },
+        uClickSplash: { value: 0 },
+        uDamping: { value: 0.978 },
+        uAutoDropUv: { value: this.autoDropUv },
+        uAutoDropAmp: { value: 0 },
+      },
+    });
+
+    // Pass 6: Soft-focus composite + optical water refraction/caustics/specular + micro-dither
     this.compositeMaterial = new THREE.ShaderMaterial({
       vertexShader: fullscreenVertexShader,
       fragmentShader: compositeFragmentShader,
@@ -149,9 +196,12 @@ export class FluidBackground {
         uTexBase: { value: this.rtBase.texture },
         uTexBlurMid: { value: this.rtBlurMidB.texture },
         uTexBlurWide: { value: this.rtBlurWideB.texture },
+        uTexWater: { value: this.rtWaterB.texture },
+        uWaterTexel: { value: new THREE.Vector2(1 / this.waterW, 1 / this.waterH) },
         uColorBlack: { value: new THREE.Color('#08060D') },
         uColorMidnight: { value: new THREE.Color('#18002F') },
         uThemeMix: { value: 0 },
+        uDiveSwirl: { value: 0 },
         uTime: { value: this.elapsedTime },
       },
     });
@@ -161,6 +211,17 @@ export class FluidBackground {
 
     this.scene = new THREE.Scene();
     this.scene.add(this.quad);
+
+    this._clearWaterTargets();
+  }
+
+  _clearWaterTargets() {
+    this.quad.material = this.waterClearMat;
+    this.renderer.setRenderTarget(this.rtWaterA);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(this.rtWaterB);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
   }
 
   _createBlurMaterial(direction, radius) {
@@ -181,16 +242,40 @@ export class FluidBackground {
   _bindEvents() {
     this._onResize = () => this.resize();
     this._onPointerMove = (e) => {
-      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-      const ny = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      const nx = (e.clientX / w) * 2 - 1;
+      const ny = -((e.clientY / h) * 2 - 1);
       this.targetPointer.set(nx, ny);
+
+      const u = e.clientX / w;
+      const v = 1 - e.clientY / h;
+      if (!this.hasPointerMoved) {
+        this.prevPointerUv.set(u, v);
+        this.hasPointerMoved = true;
+      }
+      this.pointerUv.set(u, v);
+      this.pointerMovedThisFrame = true;
+    };
+    this._onPointerDown = (e) => {
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      this.pointerUv.set(e.clientX / w, 1 - e.clientY / h);
+      this.prevPointerUv.copy(this.pointerUv);
+      this.hasPointerMoved = true;
+      // Trigger dramatic plunge splash only while on the Hero page
+      if (this.smoothThemeMix < 0.55) {
+        this.clickSplash = 1.0;
+      }
     };
     this._onPointerLeave = () => {
       this.targetPointer.set(0, 0);
+      this.hasPointerMoved = false;
     };
 
     window.addEventListener('resize', this._onResize, { passive: true });
     window.addEventListener('pointermove', this._onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', this._onPointerDown, { passive: true });
     window.addEventListener('pointerleave', this._onPointerLeave, { passive: true });
   }
 
@@ -200,6 +285,16 @@ export class FluidBackground {
 
   setThemeMix(mix) {
     this.targetThemeMix = Math.max(0, Math.min(1, mix));
+  }
+
+  setDiveSwirl(val) {
+    this.targetDiveSwirl = Math.max(0, Math.min(1, val));
+  }
+
+  triggerDiveSplash() {
+    if (this.smoothThemeMix < 0.55) {
+      this.diveSplashAmp = 0.85;
+    }
   }
 
   resize() {
@@ -233,6 +328,16 @@ export class FluidBackground {
     this.blurMidVMat.uniforms.uTexelSize.value.set(1 / mw, 1 / mh);
     this.blurWideHMat.uniforms.uTexelSize.value.set(1 / ww, 1 / wh);
     this.blurWideVMat.uniforms.uTexelSize.value.set(1 / ww, 1 / wh);
+
+    const aspect = this.width / Math.max(this.height, 1);
+    this.waterW = Math.min(360, Math.max(160, Math.round(220 * aspect)));
+    this.waterH = 220;
+    this.rtWaterA.setSize(this.waterW, this.waterH);
+    this.rtWaterB.setSize(this.waterW, this.waterH);
+    this.waterSimMat.uniforms.uTexelSize.value.set(1 / this.waterW, 1 / this.waterH);
+    this.waterSimMat.uniforms.uAspect.value = aspect;
+    this.compositeMaterial.uniforms.uWaterTexel.value.set(1 / this.waterW, 1 / this.waterH);
+    this._clearWaterTargets();
   }
 
   _animate(now) {
@@ -253,11 +358,13 @@ export class FluidBackground {
     const scrollLerp = 1 - Math.exp(-dt * 3.5);
     this.smoothScroll += (this.targetScroll - this.smoothScroll) * scrollLerp;
     this.smoothThemeMix += (this.targetThemeMix - this.smoothThemeMix) * scrollLerp;
+    this.smoothDiveSwirl += (this.targetDiveSwirl - this.smoothDiveSwirl) * scrollLerp;
 
     // Pass 1: Fluid field -> rtBase
     this.fluidMaterial.uniforms.uTime.value = this.elapsedTime;
     this.fluidMaterial.uniforms.uScroll.value = this.smoothScroll;
     this.fluidMaterial.uniforms.uThemeMix.value = this.smoothThemeMix;
+    this.fluidMaterial.uniforms.uDiveSwirl.value = this.smoothDiveSwirl;
     this.quad.material = this.fluidMaterial;
     this.renderer.setRenderTarget(this.rtBase);
     this.renderer.render(this.scene, this.camera);
@@ -286,9 +393,56 @@ export class FluidBackground {
     this.renderer.setRenderTarget(this.rtBlurWideB);
     this.renderer.render(this.scene, this.camera);
 
-    // Pass 6: Final diffused composite -> screen
+    // Step shallow-water ping-pong wave simulation while on the Hero page
+    if (this.smoothThemeMix < 0.72) {
+      const dx = this.pointerUv.x - this.prevPointerUv.x;
+      const dy = this.pointerUv.y - this.prevPointerUv.y;
+      let speed = this.pointerMovedThisFrame ? Math.hypot(dx, dy) : 0;
+      // If pointer jumped abruptly (e.g. click teleport / window refocus), spawn a clean droplet instead of a line
+      if (speed > 0.24) {
+        this.prevPointerUv.copy(this.pointerUv);
+        speed = 0.02;
+      }
+
+      // Subtle ambient droplet ripple every ~2.6–4.8s (or one-shot center splash when diving into water)
+      let autoDropAmp = 0;
+      if (this.diveSplashAmp > 0.001) {
+        this.autoDropUv.set(0.5, 0.5);
+        autoDropAmp = this.diveSplashAmp;
+        this.diveSplashAmp = 0;
+      } else {
+        this.autoDropTimer -= dt;
+        if (this.autoDropTimer <= 0) {
+          this.autoDropUv.set(0.18 + Math.random() * 0.64, 0.18 + Math.random() * 0.64);
+          autoDropAmp = 0.28 + Math.random() * 0.18;
+          this.autoDropTimer = 2.6 + Math.random() * 2.2;
+        }
+      }
+
+      this.waterSimMat.uniforms.uWaterPrev.value = this.rtWaterA.texture;
+      this.waterSimMat.uniforms.uPointerSpeed.value = speed;
+      this.waterSimMat.uniforms.uClickSplash.value = this.clickSplash;
+      this.waterSimMat.uniforms.uAutoDropAmp.value = autoDropAmp;
+      this.quad.material = this.waterSimMat;
+      this.renderer.setRenderTarget(this.rtWaterB);
+      this.renderer.render(this.scene, this.camera);
+
+      // Ping-pong swap (zero allocations!)
+      const tmp = this.rtWaterA;
+      this.rtWaterA = this.rtWaterB;
+      this.rtWaterB = tmp;
+
+      // Advance previous pointer UV & decay one-shot click splash
+      this.prevPointerUv.copy(this.pointerUv);
+      this.pointerMovedThisFrame = false;
+      this.clickSplash = 0;
+    }
+
+    // Pass 6: Final diffused composite + water refraction/caustics/specular -> screen
+    this.compositeMaterial.uniforms.uTexWater.value = this.rtWaterA.texture;
     this.compositeMaterial.uniforms.uTime.value = this.elapsedTime;
     this.compositeMaterial.uniforms.uThemeMix.value = this.smoothThemeMix;
+    this.compositeMaterial.uniforms.uDiveSwirl.value = this.smoothDiveSwirl;
     this.quad.material = this.compositeMaterial;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.scene, this.camera);
@@ -305,6 +459,7 @@ export class FluidBackground {
 
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('pointermove', this._onPointerMove);
+    window.removeEventListener('pointerdown', this._onPointerDown);
     window.removeEventListener('pointerleave', this._onPointerLeave);
 
     this.geometry.dispose();
@@ -313,6 +468,8 @@ export class FluidBackground {
     this.blurMidVMat.dispose();
     this.blurWideHMat.dispose();
     this.blurWideVMat.dispose();
+    this.waterClearMat.dispose();
+    this.waterSimMat.dispose();
     this.compositeMaterial.dispose();
 
     this.rtBase.dispose();
@@ -320,6 +477,8 @@ export class FluidBackground {
     this.rtBlurMidB.dispose();
     this.rtBlurWideA.dispose();
     this.rtBlurWideB.dispose();
+    this.rtWaterA.dispose();
+    this.rtWaterB.dispose();
 
     this.renderer.dispose();
   }

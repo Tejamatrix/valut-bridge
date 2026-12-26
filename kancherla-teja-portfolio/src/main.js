@@ -6,6 +6,7 @@ import { FluidBackground } from './fluidBackground.js';
 import { PortraitDepthView } from './portraitDepth.js';
 import { MonochromeFluidBackground } from './bwFluid.js';
 import { TunnelScene } from './tunnelScene.js';
+import { TomWorldScene } from './tomScene.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -21,12 +22,18 @@ const portraitView = new PortraitDepthView(portraitFrame);
 const bwCanvas = document.getElementById('bw-fluid-canvas');
 const bwFluidBg = bwCanvas ? new MonochromeFluidBackground(bwCanvas) : null;
 
-// 1d. Infinite colorful circular-loop warp tunnel with cinematic camera shake (Section 6)
+// 1d. Fast pure spiral-gradient warp tunnel portal (Section 6) -> Tom's World (Section 7)
 const tunnelCanvas = document.getElementById('tunnel-canvas');
-const tunnelDepthEl = document.getElementById('tunnel-depth');
-const tunnelWarpEl = document.getElementById('tunnel-warp');
-const tunnelScene = tunnelCanvas
-  ? new TunnelScene(tunnelCanvas, tunnelDepthEl, tunnelWarpEl)
+const tunnelScene = tunnelCanvas ? new TunnelScene(tunnelCanvas, null, null) : null;
+
+const tomCanvas = document.getElementById('tom-canvas');
+const tomHintEl = document.getElementById('tom-hint');
+const tomChargedCueEl = document.getElementById('tom-charged-cue');
+const tomHudEl = document.getElementById('tom-hud');
+const tomDotEl = document.getElementById('tom-dot');
+const tomHiBubbleEl = document.getElementById('tom-hi-bubble');
+const tomScene = tomCanvas
+  ? new TomWorldScene(tomCanvas, tomHintEl, tomChargedCueEl, tomHudEl, tomDotEl, tomHiBubbleEl)
   : null;
 
 // 2. Ultra-smooth inertia scrolling with Lenis synced to GSAP ScrollTrigger
@@ -63,6 +70,96 @@ intro
     },
     '-=0.72'
   );
+
+// 3a. Glass distortion & cursor-tracking prism highlight on Hero name hover
+const heroTitleWrap = document.getElementById('hero-title-wrap');
+const heroTitle = document.getElementById('hero-title');
+const glassTurb = document.getElementById('glass-turb');
+const glassDisp = document.getElementById('glass-disp');
+
+let glassRaf = null;
+let glassTarget = 0;
+let glassCurrent = 0;
+let gxTarget = 50;
+let gyTarget = 50;
+let gxCurrent = 50;
+let gyCurrent = 50;
+let glassLastTime = performance.now();
+let glassFilterActive = false;
+
+const onHeroGlassEnter = (e) => {
+  if (!heroTitleWrap || !heroTitle) return;
+  const rect = heroTitle.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    gxTarget = ((e.clientX - rect.left) / rect.width) * 100;
+    gyTarget = ((e.clientY - rect.top) / rect.height) * 100;
+    gxCurrent = gxTarget;
+    gyCurrent = gyTarget;
+    heroTitle.style.setProperty('--gx', `${gxCurrent.toFixed(2)}%`);
+    heroTitle.style.setProperty('--gy', `${gyCurrent.toFixed(2)}%`);
+  }
+  heroTitleWrap.classList.add('is-glass');
+  glassTarget = 1;
+};
+
+const onHeroGlassMove = (e) => {
+  if (!heroTitle) return;
+  const rect = heroTitle.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    gxTarget = ((e.clientX - rect.left) / rect.width) * 100;
+    gyTarget = ((e.clientY - rect.top) / rect.height) * 100;
+  }
+};
+
+const onHeroGlassLeave = () => {
+  if (!heroTitleWrap) return;
+  heroTitleWrap.classList.remove('is-glass');
+  glassTarget = 0;
+};
+
+if (heroTitleWrap && heroTitle && glassTurb && glassDisp) {
+  heroTitleWrap.addEventListener('pointerenter', onHeroGlassEnter, { passive: true });
+  heroTitleWrap.addEventListener('pointermove', onHeroGlassMove, { passive: true });
+  heroTitleWrap.addEventListener('pointerleave', onHeroGlassLeave, { passive: true });
+
+  const tickGlass = (now) => {
+    glassRaf = requestAnimationFrame(tickGlass);
+    const dt = Math.min((now - glassLastTime) * 0.001, 0.05);
+    glassLastTime = now;
+
+    if (window.scrollY > window.innerHeight * 1.15 && glassTarget === 0 && glassCurrent < 0.005) {
+      return;
+    }
+
+    const strengthLerp = 1 - Math.exp(-dt * 8.5);
+    const posLerp = 1 - Math.exp(-dt * 12.0);
+    glassCurrent += (glassTarget - glassCurrent) * strengthLerp;
+    gxCurrent += (gxTarget - gxCurrent) * posLerp;
+    gyCurrent += (gyTarget - gyCurrent) * posLerp;
+
+    if (glassCurrent > 0.008) {
+      const t = now * 0.001;
+      const fx = 0.0075 + Math.sin(t * 1.4) * 0.002;
+      const fy = 0.0135 + Math.cos(t * 1.1) * 0.0035;
+      glassTurb.setAttribute('baseFrequency', `${fx.toFixed(4)} ${fy.toFixed(4)}`);
+      glassDisp.setAttribute('scale', (glassCurrent * 9.5).toFixed(2));
+      heroTitle.style.setProperty('--gx', `${gxCurrent.toFixed(2)}%`);
+      heroTitle.style.setProperty('--gy', `${gyCurrent.toFixed(2)}%`);
+      heroTitle.style.scale = (1 + glassCurrent * 0.022).toFixed(4);
+      if (!glassFilterActive) {
+        heroTitle.style.filter = 'url(#hero-glass-filter)';
+        glassFilterActive = true;
+      }
+    } else if (glassFilterActive) {
+      glassCurrent = 0;
+      glassDisp.setAttribute('scale', '0');
+      heroTitle.style.filter = 'none';
+      heroTitle.style.scale = '1';
+      glassFilterActive = false;
+    }
+  };
+  glassRaf = requestAnimationFrame(tickGlass);
+}
 
 // 3b. Smooth Figma-style wandering multiplayer fake cursors on the Hero page
 const cursorPaths = [
@@ -147,6 +244,7 @@ gsap.fromTo(
 // 4. Deterministic real-time scroll sync:
 //    Hero -> About completes the purple-to-black/red shader morph cleanly by scrollY = 100vh!
 const aboutScrim = document.querySelector('.about-scrim');
+let diveSplashed = false;
 
 function syncScrollTheme() {
   const vh = Math.max(1, window.innerHeight);
@@ -156,9 +254,18 @@ function syncScrollTheme() {
   const totalMax = Math.max(1, document.documentElement.scrollHeight - vh);
   const totalProgress = Math.max(0, Math.min(1, sy / totalMax));
 
+  const diveSwirl = Math.sin(aboutProgress * Math.PI);
   fluidBg.setThemeMix(aboutProgress);
+  fluidBg.setDiveSwirl(diveSwirl);
   fluidBg.setScrollProgress(totalProgress);
   portraitView.setScrollProgress(aboutProgress);
+
+  if (!diveSplashed && aboutProgress > 0.03 && aboutProgress < 0.45) {
+    diveSplashed = true;
+    fluidBg.triggerDiveSplash();
+  } else if (diveSplashed && aboutProgress < 0.02) {
+    diveSplashed = false;
+  }
 
   if (aboutScrim) {
     // Keep dark left scrim active in About & Skills, fade out as Finale floods full red
@@ -172,20 +279,21 @@ window.addEventListener('scroll', syncScrollTheme, { passive: true });
 lenis.on('scroll', syncScrollTheme);
 syncScrollTheme();
 
-// 5. Multi-plane Parallax Scroll — target OUTER wrappers so entrance tweens on inner text never conflict!
+// 5. Cinematic Dive Parallax Scroll — target OUTER wrappers so entrance & glass hover never conflict!
 gsap.fromTo(
   '.hero-title-wrap',
-  { y: 0, scale: 1, opacity: 1 },
+  { y: 0, scale: 1, opacity: 1, filter: 'blur(0px)' },
   {
-    y: -115,
-    scale: 0.92,
+    y: 165,
+    scale: 2.35,
     opacity: 0,
+    filter: 'blur(12px)',
     ease: 'none',
     immediateRender: false,
     scrollTrigger: {
       trigger: '#hero',
       start: 'top top',
-      end: 'bottom 20%',
+      end: 'bottom 18%',
       scrub: 0.9,
     },
   }
@@ -193,16 +301,17 @@ gsap.fromTo(
 
 gsap.fromTo(
   '.hero-subtitle-wrap',
-  { y: 0, opacity: 1 },
+  { y: 0, scale: 1, opacity: 1 },
   {
-    y: -170,
+    y: 65,
+    scale: 1.42,
     opacity: 0,
     ease: 'none',
     immediateRender: false,
     scrollTrigger: {
       trigger: '#hero',
       start: 'top top',
-      end: 'bottom 35%',
+      end: 'bottom 48%',
       scrub: 0.85,
     },
   }
@@ -466,10 +575,11 @@ if (swarmCanvas) {
   swarmRaf = requestAnimationFrame(renderSwarm);
 }
 
-// 10. Section 6 — Scroll-driven Cinematic Tunnel Dive Progress + Intro/Outro Fades
+// 10. Unified Seamless Portal -> Blank Pitch-Black Void -> Tom Falls From Sky & Says "Hi!"
 const tunnelSection = document.getElementById('tunnel');
-const tunnelIntro = document.getElementById('tunnel-intro');
-const tunnelOutro = document.getElementById('tunnel-outro');
+const portalBlackout = document.getElementById('portal-blackout');
+const tomLayer = document.getElementById('tom-layer');
+let tomSkyDropped = false;
 
 if (tunnelSection && tunnelScene) {
   ScrollTrigger.create({
@@ -481,20 +591,25 @@ if (tunnelSection && tunnelScene) {
       const p = self.progress;
       tunnelScene.setProgress(p);
 
-      // Intro headline zooms & fades out as you dive into warp
-      if (tunnelIntro) {
-        const introFade = Math.max(0, 1 - p / 0.24);
-        const introScale = 1 + p * 0.45;
-        tunnelIntro.style.opacity = String(introFade);
-        tunnelIntro.style.transform = `scale(${introScale.toFixed(3)})`;
+      // Smooth fade into pure blank pitch-black screen (ZERO horizontal seam!)
+      if (portalBlackout) {
+        const blackIn = Math.max(0, Math.min(1, (p - 0.48) / 0.24));
+        portalBlackout.style.opacity = String(blackIn * blackIn);
       }
 
-      // Outro emerges cleanly at the end of the tunnel dive
-      if (tunnelOutro) {
-        const outroFade = Math.max(0, Math.min(1, (p - 0.72) / 0.22));
-        const outroScale = 0.88 + outroFade * 0.12;
-        tunnelOutro.style.opacity = String(outroFade);
-        tunnelOutro.style.transform = `scale(${outroScale.toFixed(3)})`;
+      // Activate Tom's pitch-black stage directly on top of the blank void & drop him from the sky!
+      const showTom = p >= 0.78;
+      if (tomLayer) {
+        tomLayer.classList.toggle('is-active', showTom);
+      }
+      if (tomScene) {
+        if (showTom && !tomSkyDropped) {
+          tomSkyDropped = true;
+          tomScene.startSkyDrop();
+        } else if (p < 0.44 && tomSkyDropped) {
+          tomSkyDropped = false;
+          tomScene.resetEntrance();
+        }
       }
     },
   });
@@ -502,6 +617,12 @@ if (tunnelSection && tunnelScene) {
 
 // Clean up on unload
 window.addEventListener('beforeunload', () => {
+  if (glassRaf !== null) cancelAnimationFrame(glassRaf);
+  if (heroTitleWrap) {
+    heroTitleWrap.removeEventListener('pointerenter', onHeroGlassEnter);
+    heroTitleWrap.removeEventListener('pointermove', onHeroGlassMove);
+    heroTitleWrap.removeEventListener('pointerleave', onHeroGlassLeave);
+  }
   if (swarmRaf !== null) cancelAnimationFrame(swarmRaf);
   window.removeEventListener('scroll', syncScrollTheme);
   intro.kill();
@@ -509,6 +630,7 @@ window.addEventListener('beforeunload', () => {
   gsap.ticker.remove(onTick);
   lenis.destroy();
   ScrollTrigger.getAll().forEach((st) => st.kill());
+  if (tomScene) tomScene.dispose();
   if (tunnelScene) tunnelScene.dispose();
   if (bwFluidBg) bwFluidBg.dispose();
   portraitView.dispose();
