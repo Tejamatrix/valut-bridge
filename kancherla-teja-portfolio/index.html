@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08060D" />
+    <title>Teja Kancherla</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500&family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Continuous procedural WebGL silk fluid shader (morphs purple -> black & red on scroll) -->
+    <canvas id="fluid-canvas" aria-hidden="true"></canvas>
+
+    <!-- Soft ambient edge scrim for crisp dark legibility in Section 2 -->
+    <div class="about-scrim" aria-hidden="true"></div>
+
+    <main id="smooth-content">
+      <!-- SECTION 1: Hero -->
+      <section class="hero-section" id="hero">
+        <!-- Smooth Figma-style wandering multiplayer fake cursors -->
+        <div class="fake-cursors-layer" aria-hidden="true">
+          <div class="fake-cursor" data-cursor="1" style="--cursor-color: #9500ff; --x: 13%; --y: 22%;">
+            <svg class="cursor-arrow" viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 3.5L19.5 11L12.2 13.1L9.6 20.5L4.5 3.5Z" fill="currentColor" stroke="rgba(255,255,255,0.9)" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span class="cursor-pill">how are you?</span>
+          </div>
+
+          <div class="fake-cursor" data-cursor="2" style="--cursor-color: #ff654d; --x: 78%; --y: 20%;">
+            <svg class="cursor-arrow" viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 3.5L19.5 11L12.2 13.1L9.6 20.5L4.5 3.5Z" fill="currentColor" stroke="rgba(255,255,255,0.9)" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span class="cursor-pill">ur funny</span>
+          </div>
+
+          <div class="fake-cursor" data-cursor="3" style="--cursor-color: #ff267d; --x: 16%; --y: 74%;">
+            <svg class="cursor-arrow" viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 3.5L19.5 11L12.2 13.1L9.6 20.5L4.5 3.5Z" fill="currentColor" stroke="rgba(255,255,255,0.9)" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span class="cursor-pill">bro just scroll</span>
+          </div>
+
+          <div class="fake-cursor fake-cursor--cta" data-cursor="4" style="--cursor-color: #ff00b8; --x: 72%; --y: 73%;">
+            <svg class="cursor-arrow" viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 3.5L19.5 11L12.2 13.1L9.6 20.5L4.5 3.5Z" fill="currentColor" stroke="rgba(255,255,255,0.9)" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span class="cursor-pill">scroll to explore ↓</span>
+          </div>
+
+          <div class="fake-cursor fake-cursor--extra" data-cursor="5" style="--cursor-color: #ff9b62; --x: 49%; --y: 16%;">
+            <svg class="cursor-arrow" viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 3.5L19.5 11L12.2 13.1L9.6 20.5L4.5 3.5Z" fill="currentColor" stroke="rgba(255,255,255,0.9)" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span class="cursor-pill">nice vibes ngl</span>
+          </div>
+        </div>
+
+        <div class="hero-inner">
+          <div class="hero-title-wrap">
+            <h1 class="hero-title">Teja Kancherla</h1>
+          </div>
+          <div class="hero-subtitle-wrap">
+            <p class="hero-subtitle">#ForwardDeployedEngineer</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: Editorial Black & Red About (Reference Layout) -->
+      <section class="about-section" id="about">
+        <!-- Giant spanning top manifesto headline (Geist + Instrument Serif italic) -->
+        <h2 class="about-headline">
+          I architect it, build it, and ship it —
+          <em>the whole thing</em> — blending AI and <em>motion.</em>
+        </h2>
+
+        <!-- Minimal far-left edge tag -->
+        <span class="about-edge-num" aria-hidden="true">(01)</span>
+
+        <!-- Narrow single-column left bio & current status -->
+        <div class="about-left">
+          <p class="about-bio-col">
+            My name is Teja Kancherla. I build products where AI, engineering, design, and
+            storytelling come together — turning ambitious ideas into digital experiences people
+            remember.
+          </p>
+
+          <div class="about-current">
+            <div class="beyond-label">
+              <span class="beyond-line" aria-hidden="true"></span>
+              <span>BEYOND THE WORK</span>
+            </div>
+            <div class="current-row">
+              <span class="current-tag">
+                <span class="current-dot" aria-hidden="true"></span>
+                CURRENT
+              </span>
+              <p class="current-role">Forward Deployed Engineer</p>
+              <p class="current-sub">B.Tech CSE · AI &amp; Systems</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right-side original 3D portrait with WebGL 2.5D depth head-turn + pixel-locked eye tracking & blinking -->
+        <div class="about-right">
+          <div class="portrait-frame" id="portrait-frame">
+            <div class="portrait-vignette" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Minimal far-right edge rail indicator -->
+        <aside class="about-rail" aria-hidden="true">
+          <span class="about-rail-line"></span>
+          <span class="about-rail-label">About</span>
+        </aside>
+      </section>
+      <!-- SECTION 3: Parallax Red Spiral Line + Skill-by-Skill Rows -->
+      <section class="skills-section" id="skills" aria-label="Skills">
+        <div class="skills-header">
+          <span class="skills-eyebrow">
+            <span class="skills-eyebrow-line" aria-hidden="true"></span>
+            EXPERTISE &amp; STACK
+          </span>
+          <h2 class="skills-heading">
+            Built with <em>precision,</em> shipped at <em>speed.</em>
+          </h2>
+        </div>
+
+        <div class="skills-stage">
+          <!-- Full-width BOLD sweeping & looping crimson-red ribbon drawn on scroll -->
+          <div class="spiral-layer" id="spiral-layer" aria-hidden="true">
+            <svg
+              class="spiral-svg"
+              id="spiral-svg"
+              viewBox="0 0 1440 1600"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id="spiralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#9e0218" />
+                  <stop offset="35%" stop-color="#c80420" />
+                  <stop offset="70%" stop-color="#e00a28" />
+                  <stop offset="100%" stop-color="#b8031c" />
+                </linearGradient>
+                <filter id="spiralSoftShadow" x="-15%" y="-10%" width="130%" height="120%">
+                  <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#5c000d" flood-opacity="0.55" />
+                </filter>
+              </defs>
+
+              <!-- Bold faint ghost guide path -->
+              <path
+                class="spiral-track"
+                d="M -20 40 C 140 240, 420 140, 560 320 C 660 450, 740 580, 920 560 C 1070 545, 1085 390, 945 398 C 795 406, 755 660, 740 820 C 725 970, 480 960, 390 1125 C 310 1270, 540 1390, 690 1265 C 805 1170, 760 1440, 720 1630"
+              />
+              <!-- Bold sweeping crimson-red ribbon drawn smoothly via GSAP ScrollTrigger -->
+              <path
+                class="spiral-active"
+                id="spiral-active"
+                filter="url(#spiralSoftShadow)"
+                d="M -20 40 C 140 240, 420 140, 560 320 C 660 450, 740 580, 920 560 C 1070 545, 1085 390, 945 398 C 795 406, 755 660, 740 820 C 725 970, 480 960, 390 1125 C 310 1270, 540 1390, 690 1265 C 805 1170, 760 1440, 720 1630"
+              />
+            </svg>
+          </div>
+
+          <!-- Skill-by-skill editorial row list -->
+          <div class="skills-rows" id="skills-rows">
+            <article class="skill-row" data-skill="0">
+              <span class="skill-index">01</span>
+              <div class="skill-main">
+                <h3 class="skill-name">Three.js &amp; WebGL</h3>
+                <span class="skill-domain">Shaders &amp; 3D</span>
+              </div>
+              <p class="skill-stack">GLSL · Post-Processing · Fluid Sim</p>
+            </article>
+
+            <article class="skill-row" data-skill="1">
+              <span class="skill-index">02</span>
+              <div class="skill-main">
+                <h3 class="skill-name">GSAP &amp; Motion</h3>
+                <span class="skill-domain">Choreography</span>
+              </div>
+              <p class="skill-stack">ScrollTrigger · Lenis · Kinetic UI</p>
+            </article>
+
+            <article class="skill-row" data-skill="2">
+              <span class="skill-index">03</span>
+              <div class="skill-main">
+                <h3 class="skill-name">AI &amp; RAG Systems</h3>
+                <span class="skill-domain">Intelligence</span>
+              </div>
+              <p class="skill-stack">LangChain · LLM Agents · Voice Bots</p>
+            </article>
+
+            <article class="skill-row" data-skill="3">
+              <span class="skill-index">04</span>
+              <div class="skill-main">
+                <h3 class="skill-name">Python &amp; FastAPI</h3>
+                <span class="skill-domain">Backend</span>
+              </div>
+              <p class="skill-stack">AsyncIO · Streaming APIs · Pipelines</p>
+            </article>
+
+            <article class="skill-row" data-skill="4">
+              <span class="skill-index">05</span>
+              <div class="skill-main">
+                <h3 class="skill-name">Full-Stack Web</h3>
+                <span class="skill-domain">Product</span>
+              </div>
+              <p class="skill-stack">React · TypeScript · Node.js · Vite</p>
+            </article>
+
+            <article class="skill-row" data-skill="5">
+              <span class="skill-index">06</span>
+              <div class="skill-main">
+                <h3 class="skill-name">Machine Learning</h3>
+                <span class="skill-domain">Modeling</span>
+              </div>
+              <p class="skill-stack">Scikit-Learn · Features · Analytics</p>
+            </article>
+
+            <article class="skill-row" data-skill="6">
+              <span class="skill-index">07</span>
+              <div class="skill-main">
+                <h3 class="skill-name">Docker &amp; Systems</h3>
+                <span class="skill-domain">Infrastructure</span>
+              </div>
+              <p class="skill-stack">Containers · Linux · Git · Architecture</p>
+            </article>
+
+            <article class="skill-row" data-skill="7">
+              <span class="skill-index">08</span>
+              <div class="skill-main">
+                <h3 class="skill-name">DSA &amp; Core CS</h3>
+                <span class="skill-domain">Foundations</span>
+              </div>
+              <p class="skill-stack">Algorithms · Graphs · Optimization</p>
+            </article>
+          </div>
+        </div>
+
+        <aside class="skills-rail" aria-hidden="true">
+          <span class="about-rail-line"></span>
+          <span class="about-rail-label">Skills</span>
+        </aside>
+      </section>
+
+      <!-- SECTION 4: Final Scroll — Full Page Flooded in Rich Crimson Red -->
+      <section class="red-finale" id="finale" aria-label="Closing">
+        <div class="red-flood" id="red-flood" aria-hidden="true"></div>
+        <div class="finale-content" id="finale-content">
+          <p class="finale-eyebrow">LET&apos;S BUILD SOMETHING</p>
+          <h2 class="finale-title">
+            Bold, fast &amp; <em>unforgettable.</em>
+          </h2>
+          <p class="finale-sub">Teja Kancherla · #ForwardDeployedEngineer</p>
+        </div>
+      </section>
+
+      <!-- SECTION 5: Mostly-Black + Subtle White Blurred Shader & Irregular Projects Bento Grid -->
+      <section class="projects-section" id="projects" aria-label="Selected Projects">
+        <canvas id="bw-fluid-canvas" class="bw-fluid-canvas" aria-hidden="true"></canvas>
+
+        <div class="projects-inner">
+          <header class="projects-header">
+            <span class="projects-eyebrow">
+              <span class="projects-eyebrow-line" aria-hidden="true"></span>
+              SELECTED WORK · 06
+            </span>
+            <h2 class="projects-heading">
+              Systems &amp; interfaces <em>built to ship.</em>
+            </h2>
+          </header>
+
+          <!-- Irregular Asymmetric 12-Column Grid with Live Mini Demo Interfaces -->
+          <div class="projects-grid">
+            <!-- 01: Aegis Jarvis (7 cols, tall) -->
+            <article class="project-card project-card--7 project-card--tall">
+              <div class="demo-ui demo-voice" aria-hidden="true">
+                <div class="demo-topbar">
+                  <span class="demo-dot demo-dot--live"></span>
+                  <span class="demo-label">AEGIS_CORE · VOICE_ACTIVE</span>
+                  <span class="demo-badge">14ms</span>
+                </div>
+                <div class="voice-bars" id="voice-bars">
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="voice-transcript">
+                  <span class="vt-prompt">&gt;</span>
+                  <span class="vt-text">“Summarize today’s pipeline alerts &amp; push patch.”</span>
+                </div>
+                <div class="voice-reply">
+                  <span class="vt-ok">●</span>
+                  <span>2 alerts triaged · PR #48 deployed cleanly.</span>
+                </div>
+              </div>
+
+              <div class="project-meta">
+                <div class="project-head">
+                  <span class="project-num">01</span>
+                  <h3 class="project-title">Aegis Jarvis</h3>
+                  <span class="project-kind">Voice AI Agent</span>
+                </div>
+                <p class="project-desc">
+                  Real-time autonomous voice assistant orchestrating local tools, memory, and streaming LLM responses.
+                </p>
+                <div class="project-tags">
+                  <span>Python</span><span>FastAPI</span><span>Voice AI</span><span>WebSockets</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 02: Neural RAG Engine (5 cols, tall) -->
+            <article class="project-card project-card--5 project-card--tall">
+              <div class="demo-ui demo-rag" aria-hidden="true">
+                <div class="demo-topbar">
+                  <span class="demo-dot"></span>
+                  <span class="demo-label">RAG_INDEX · 48.2K CHUNKS</span>
+                </div>
+                <div class="rag-query">
+                  <span class="rag-icon">⌕</span>
+                  <span>architecture latency bottlenecks</span>
+                </div>
+                <div class="rag-results">
+                  <div class="rag-row">
+                    <span>cache_strategy.md</span>
+                    <div class="rag-bar"><i style="width: 94%"></i></div>
+                    <b>0.94</b>
+                  </div>
+                  <div class="rag-row">
+                    <span>async_workers.py</span>
+                    <div class="rag-bar"><i style="width: 89%"></i></div>
+                    <b>0.89</b>
+                  </div>
+                  <div class="rag-row">
+                    <span>vector_index.md</span>
+                    <div class="rag-bar"><i style="width: 82%"></i></div>
+                    <b>0.82</b>
+                  </div>
+                </div>
+              </div>
+
+              <div class="project-meta">
+                <div class="project-head">
+                  <span class="project-num">02</span>
+                  <h3 class="project-title">Neural RAG Engine</h3>
+                  <span class="project-kind">Retrieval</span>
+                </div>
+                <p class="project-desc">
+                  Hybrid semantic search &amp; citation pipeline built with LangChain, embeddings, and reranking.
+                </p>
+                <div class="project-tags">
+                  <span>LangChain</span><span>RAG</span><span>Embeddings</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 03: Particle Face Swarm (4 cols) -->
+            <article class="project-card project-card--4">
+              <div class="demo-ui demo-particles" aria-hidden="true">
+                <canvas id="mini-swarm-canvas" class="mini-swarm-canvas"></canvas>
+                <span class="swarm-tag">WEBGL · 12K PTS</span>
+              </div>
+
+              <div class="project-meta">
+                <div class="project-head">
+                  <span class="project-num">03</span>
+                  <h3 class="project-title">Particle Swarm</h3>
+                  <span class="project-kind">Creative 3D</span>
+                </div>
+                <p class="project-desc">
+                  Interactive GPU particle portrait reacting organically to cursor physics.
+                </p>
+                <div class="project-tags">
+                  <span>Three.js</span><span>GLSL</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 04: Pulse Execution HUD (8 cols) -->
+            <article class="project-card project-card--8">
+              <div class="demo-ui demo-hud" aria-hidden="true">
+                <div class="demo-topbar">
+                  <span class="demo-dot demo-dot--live"></span>
+                  <span class="demo-label">EXECUTION_HUD · REAL-TIME</span>
+                  <span class="demo-badge">LIVE</span>
+                </div>
+                <div class="hud-body">
+                  <svg class="hud-chart" viewBox="0 0 420 110" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="hudFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+                        <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      class="hud-area"
+                      d="M0,88 L35,76 L70,82 L105,58 L140,64 L175,44 L210,50 L245,34 L280,42 L315,24 L350,30 L385,18 L420,22 L420,110 L0,110 Z"
+                      fill="url(#hudFill)"
+                    />
+                    <path
+                      class="hud-line"
+                      d="M0,88 L35,76 L70,82 L105,58 L140,64 L175,44 L210,50 L245,34 L280,42 L315,24 L350,30 L385,18 L420,22"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.9)"
+                      stroke-width="2"
+                    />
+                  </svg>
+                  <div class="hud-metrics">
+                    <div><span>LATENCY</span><strong>12.4ms</strong></div>
+                    <div><span>UPTIME</span><strong>99.98%</strong></div>
+                    <div><span>DELTA</span><strong>+4.82%</strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="project-meta">
+                <div class="project-head">
+                  <span class="project-num">04</span>
+                  <h3 class="project-title">Pulse Execution HUD</h3>
+                  <span class="project-kind">Telemetry UI</span>
+                </div>
+                <p class="project-desc">
+                  High-frequency browser telemetry dashboard engineered for instant visual feedback &amp; low-latency order flow.
+                </p>
+                <div class="project-tags">
+                  <span>TypeScript</span><span>Node.js</span><span>Streaming</span><span>Canvas</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 05: SafeSurf AI (6 cols) -->
+            <article class="project-card project-card--6">
+              <div class="demo-ui demo-safesurf" aria-hidden="true">
+                <div class="demo-topbar">
+                  <span class="demo-dot demo-dot--live"></span>
+                  <span class="demo-label">SAFESURF_GUARD · ACTIVE</span>
+                </div>
+                <div class="shield-rows">
+                  <div class="shield-row">
+                    <span>endpoint /v2/chat</span>
+                    <b class="pill-safe">PASS</b>
+                  </div>
+                  <div class="shield-row">
+                    <span>prompt injection check</span>
+                    <b class="pill-safe">CLEAN</b>
+                  </div>
+                  <div class="shield-row">
+                    <span>outbound payload scan</span>
+                    <b class="pill-block">MASKED</b>
+                  </div>
+                </div>
+              </div>
+
+              <div class="project-meta">
+                <div class="project-head">
+                  <span class="project-num">05</span>
+                  <h3 class="project-title">SafeSurf AI</h3>
+                  <span class="project-kind">Guardrails</span>
+                </div>
+                <p class="project-desc">
+                  Real-time browser safety shield filtering malicious links, trackers, and unsafe prompts on the fly.
+                </p>
+                <div class="project-tags">
+                  <span>ML</span><span>Chrome Ext</span><span>Python</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 06: MomSafe Emergency Bridge (6 cols) -->
+            <article class="project-card project-card--6">
+              <div class="demo-ui demo-radar" aria-hidden="true">
+                <div class="demo-topbar">
+                  <span class="demo-dot demo-dot--live"></span>
+                  <span class="demo-label">MOMSAFE · EMERGENCY_BRIDGE</span>
+                </div>
+                <div class="radar-wrap">
+                  <div class="radar-circle">
+                    <span class="radar-ring radar-ring--1"></span>
+                    <span class="radar-ring radar-ring--2"></span>
+                    <span class="radar-pulse"></span>
+                    <span class="radar-core"></span>
+                  </div>
+                  <div class="radar-info">
+                    <strong>GPS LOCKED</strong>
+                    <span>Dispatch latency · 0.4s</span>
+                    <span>Encrypted SMS + Audio relay</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="project-meta">
+                <div class="project-head">
+                  <span class="project-num">06</span>
+                  <h3 class="project-title">MomSafe</h3>
+                  <span class="project-kind">Safety System</span>
+                </div>
+                <p class="project-desc">
+                  Instant emergency alert bridge uniting mobile GPS telemetry, one-tap SOS dispatch, and live audio routing.
+                </p>
+                <div class="project-tags">
+                  <span>React</span><span>FastAPI</span><span>Docker</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <aside class="projects-rail" aria-hidden="true">
+          <span class="about-rail-line"></span>
+          <span class="about-rail-label">Projects</span>
+        </aside>
+      </section>
+
+      <!-- SECTION 6: Cinematic Infinite Colorful Gradient Circular-Loop Tunnel Dive -->
+      <section class="tunnel-section" id="tunnel" aria-label="Cinematic Tunnel Dive">
+        <div class="tunnel-sticky">
+          <canvas id="tunnel-canvas" class="tunnel-canvas" aria-hidden="true"></canvas>
+          <div class="tunnel-vignette" aria-hidden="true"></div>
+
+          <div class="tunnel-overlay tunnel-overlay--intro" id="tunnel-intro">
+            <span class="tunnel-eyebrow">KEEP SCROLLING TO DIVE</span>
+            <h2 class="tunnel-title">Into the <em>spectrum.</em></h2>
+          </div>
+
+          <div class="tunnel-overlay tunnel-overlay--outro" id="tunnel-outro">
+            <span class="tunnel-eyebrow">SIGNAL LOCKED</span>
+            <h2 class="tunnel-title">Teja <em>Kancherla.</em></h2>
+            <p class="tunnel-sub">#ForwardDeployedEngineer</p>
+          </div>
+
+          <div class="tunnel-hud" aria-hidden="true">
+            <span id="tunnel-depth">DEPTH · 000%</span>
+            <span class="tunnel-hud-dot"></span>
+            <span id="tunnel-warp">WARP 1.0×</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
