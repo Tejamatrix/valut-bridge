@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeSurf AI - Threat Assessment</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="logo-shield">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SafeSurf AI</h1>
+          <span class="subtext">Real-Time Threat & Trust Engine</span>
+        </div>
+      </div>
+      <div class="engine-badge" id="engine-status" title="Active Intelligence Engine">
+        <span class="pulse-dot"></span>
+        <span id="engine-label">AI Online</span>
+      </div>
+    </header>
+
+    <!-- Target Site Info Bar -->
+    <div class="site-bar">
+      <div class="site-lock" id="site-ssl-icon">🔒</div>
+      <div class="site-domain" id="site-domain" title="Current Website">Scanning...</div>
+      <button class="btn-refresh" id="btn-refresh" title="Re-scan site">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 4v6h-6M1 20v-6h6"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Central Trust Score Gauge -->
+    <section class="score-card">
+      <div class="gauge-container">
+        <svg class="gauge-svg" viewBox="0 0 120 120">
+          <circle class="gauge-bg" cx="60" cy="60" r="50" />
+          <circle class="gauge-fill" id="gauge-progress" cx="60" cy="60" r="50" />
+        </svg>
+        <div class="gauge-content">
+          <div class="score-num" id="trust-score-val">--</div>
+          <div class="score-max">/ 1.00</div>
+        </div>
+      </div>
+
+      <div class="score-info">
+        <div class="risk-badge" id="risk-badge">Evaluating...</div>
+        <div class="alert-box" id="alert-summary">
+          Analyzing website characteristics and structural patterns...
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="tab-xai">Explainable AI</button>
+      <button class="tab-btn" data-tab="tab-vulns">Vulnerabilities</button>
+      <button class="tab-btn" data-tab="tab-scanner">URL Scanner</button>
+      <button class="tab-btn" data-tab="tab-learn">Feedback</button>
+    </nav>
+
+    <!-- Tab 1: Explainable AI -->
+    <div class="tab-content active" id="tab-xai">
+      <div class="section-title">
+        <span>Reasoning & Feature Attribution</span>
+        <span class="xai-chip">XAI Analysis</span>
+      </div>
+
+      <div class="factors-group">
+        <h4 class="factors-heading risk-heading">⚠️ Identified Risk Factors</h4>
+        <div id="risk-factors-list" class="factors-list">
+          <div class="empty-state">No significant threat factors detected.</div>
+        </div>
+      </div>
+
+      <div class="factors-group">
+        <h4 class="factors-heading trust-heading">🛡️ Safety & Trust Indicators</h4>
+        <div id="trust-factors-list" class="factors-list">
+          <div class="empty-state">No trust indicators found.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Vulnerabilities -->
+    <div class="tab-content" id="tab-vulns">
+      <div class="section-title">Security Posture & Headers</div>
+      <div class="vuln-grid">
+        <div class="vuln-card">
+          <div class="vuln-card-title">SSL / TLS Protocol</div>
+          <div class="vuln-card-status" id="stat-ssl">--</div>
+        </div>
+        <div class="vuln-card">
+          <div class="vuln-card-title">HSTS Strict Transport</div>
+          <div class="vuln-card-status" id="stat-hsts">--</div>
+        </div>
+        <div class="vuln-card">
+          <div class="vuln-card-title">Content Security Policy</div>
+          <div class="vuln-card-status" id="stat-csp">--</div>
+        </div>
+        <div class="vuln-card">
+          <div class="vuln-card-title">Anti-Clickjacking (X-Frame)</div>
+          <div class="vuln-card-status" id="stat-xframe">--</div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top: 14px;">Specific Weakness Flags</div>
+      <div id="vuln-items-list" class="factors-list">
+        <div class="empty-state">No security vulnerabilities flagged.</div>
+      </div>
+    </div>
+
+    <!-- Tab 3: URL Scanner -->
+    <div class="tab-content" id="tab-scanner">
+      <div class="section-title">Manual URL Threat Inspection</div>
+      <p class="scan-desc">Scan any link from emails, SMS, or chat messages before opening it:</p>
+      <div class="scanner-input-group">
+        <input type="text" id="manual-url-input" placeholder="e.g. http://secure-paypal-verify.xyz" />
+        <button id="btn-manual-scan">Scan</button>
+      </div>
+      <div id="manual-scan-result" class="manual-result hidden">
+        <div class="manual-result-header">
+          <span id="manual-score-tag">--</span>
+          <span id="manual-risk-tag">--</span>
+        </div>
+        <div id="manual-reasons" class="manual-reasons"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Continuous Learning -->
+    <div class="tab-content" id="tab-learn">
+      <div class="section-title">Continuous Model Learning</div>
+      <p class="scan-desc">Help refine the machine learning model by reporting predictions:</p>
+
+      <div class="feedback-options">
+        <label class="radio-label">
+          <input type="radio" name="feedback-type" value="false_positive" checked />
+          <span>False Positive (Safe website misidentified as risky)</span>
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="feedback-type" value="reported_malicious" />
+          <span>Undetected Threat (Phishing or scam website)</span>
+        </label>
+      </div>
+
+      <textarea id="feedback-notes" placeholder="Optional notes (e.g. 'Official login portal for our company intranet')"></textarea>
+
+      <button id="btn-submit-feedback" class="btn-submit">Submit Report to Model</button>
+      <div id="feedback-success-msg" class="feedback-msg hidden">
+        ✓ Report submitted to model active learning pipeline!
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>SafeSurf AI v2.0 • Machine Learning Web Defense</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

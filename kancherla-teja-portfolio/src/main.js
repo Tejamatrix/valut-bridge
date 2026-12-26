@@ -211,7 +211,7 @@ gsap.fromTo(
 // 6. Multi-plane Parallax Scroll — Section 2 Spanning Headline, Narrow Bio & Right Curved Portrait
 gsap.fromTo(
   '.about-headline',
-  { y: 56, opacity: 0 },
+  { y: 36, opacity: 0 },
   {
     y: 0,
     opacity: 1,
@@ -219,15 +219,15 @@ gsap.fromTo(
     scrollTrigger: {
       trigger: '#about',
       start: 'top 90%',
-      end: 'top 14%',
-      scrub: 1.05,
+      end: 'top 22%',
+      scrub: 1.0,
     },
   }
 );
 
 gsap.fromTo(
   '.about-left',
-  { y: 78, opacity: 0 },
+  { y: 52, opacity: 0 },
   {
     y: 0,
     opacity: 1,
@@ -235,8 +235,8 @@ gsap.fromTo(
     scrollTrigger: {
       trigger: '#about',
       start: 'top 86%',
-      end: 'top 16%',
-      scrub: 1.1,
+      end: 'top 22%',
+      scrub: 1.05,
     },
   }
 );

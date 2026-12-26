@@ -1,0 +1,20 @@
+{
+  "sample-report.pdf": {
+    "visit_date": "2026-12-01",
+    "blood_pressure": "117/76",
+    "haemoglobin": "11.4",
+    "weight": "58.2"
+  },
+  "missing-field-report.pdf": {
+    "visit_date": "2026-11-25",
+    "blood_pressure": null,
+    "haemoglobin": null,
+    "weight": "60.1"
+  },
+  "scanned-report.pdf": {
+    "visit_date": "2026-12-03",
+    "blood_pressure": "121/79",
+    "haemoglobin": "10.8",
+    "weight": "62.3"
+  }
+}

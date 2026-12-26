@@ -1,0 +1,31 @@
+# Feature coverage and evidence
+Working = exercised in the development environment with fictional data. Partial = tested part exists, not full requested capability. Not Built = no working implementation. Nothing here is approved for clinical use.
+
+| Requirement / origin | Status | Evidence and scope |
+|---|---|---|
+| Proposal report upload, PDF extraction (pp. 3–5) | Partial | Phase 3 generated 40 synthetic PDFs, including 8 mixed scan/header fixtures; 160 exact-or-blank field observations, with conflicts and unknown units checked. Four fields only; independent clinical layouts and numeric confidence not validated. |
+| Proposal unit and page provenance, human correction | Working (supported fields) | Browser extraction of haemoglobin, review/confirm; conflict candidates retain page/unit/method, corrected value without source gets manual provenance. Cross-account confirmation test. No interpretation. |
+| Proposal summary before visit | Working (fictional) | Browser text visit-summary download and confirmation. No measured visit-time reduction. |
+| Proposal cited medical Q&A (pp. 3–5) | Partial | Clinical Q&A remains locked: no approved corpus. Nonclinical product instructions return verified guide page links; typed record lookups, clarification, and abstention tested. Runtime role cannot read clinical tables. |
+| Proposal rule-first danger signs / self-harm | Partial | test_rules_known_drafts tests known phrases for every category/language plus mixed phrases; check-in and chat integration. Rules are incomplete/unvalidated and messages unapproved. No model-generated escalation. |
+| Proposal six languages and accessible flow; latest brief | Partial | Browser onboarding completes in en/te/hi/ta/kn/ml; native script fonts and no horizontal overflow tested. Draft strings, some English-only labels, no native clinician or WCAG audit. |
+| Launch, step-based onboarding, progress/back and review | Working (development) | Six browser journeys, save/continue, reload resume, review and finish. Launch delay depends on local API; no measured under-2s SLA or 60fps benchmark. |
+| Consent, contact, OTP, guardian handling | Partial | test_guardian_precontact, late age gate, consent and authentication tests; OTP is local test only, no SMS, guardian proof not built. |
+| Profile, emergency contact permission, manual address and health fields | Working (fictional) | Browser form journeys and persisted review; DB state test. Permission preference only; no actual location permission request. |
+| Date math and doctor's override | Working | test_dates asserts expected LMP estimate, doctor precedence and invalid/future cases. |
+| Daily check-ins, symptoms, mood, sleep and water | Working (tracking) | Browser saves worry/symptom and sees rule notice; backend persistence. No normal/safe claims. |
+| Weekly clinical guidance | Not Built | Empty/awaiting approved sources. |
+| Reminder and appointment storage | Working (in-app) | API creates, toggles, removes and isolates reminders; IST status and next appointment filter; private generic calendar export. |
+| Delivery of medicine/appointment notifications | Partial | Optional local .ics export includes generic ten-minute display alarm; import / real notification delivery unverified. No scheduler or push provider. |
+| Weather, AQI, weather care | Partial | WeatherAPI.com adapter for explicit public demo city; mocked observations, error/permission, stale data and cache tests. No licensed live key, GPS, India AQI or reviewed health tips. |
+| Mood, quiet exercise and supportive chat | Partial | Mood stored and quiet pause UI; chat retrieves supported app instructions and personal records, abstains on medical guidance, no therapeutic recommendations or generative supportive model. Quiet pause not separately E2E tested. |
+| Voice and text, editable transcript | Partial | Optional local-only speech recognition API, editable separate transcript and local-only reply playback. Scripted and simulated speech APIs tested; actual audio and six-language model/voice pack availability unverified. |
+| Emergency numbers offline | Working (display) | Browser Help visible offline; offline reload shows 108 using SW shell. |
+| Call ambulance, relative, hospital | Partial | Fictional numbers and hospital info shown; dialing/dispatch disabled deliberately. Do not use development app as emergency service. |
+| Installation/PWA | Partial | Manifest/service worker and offline fallback exercised; real device install, push and offline data sync not tested. |
+| Data access, export and delete | Working (local account) | Backend/export/delete, browser download/delete. No retention/backups lifecycle or independent privacy assessment. |
+| Security foundations | Partial | OTP attempts/rate, origin, unauthorized state, encrypted ciphertext and RLS cross-account test, release lock. No formal penetration test, production TLS/KMS, multi-role staff access, audit/monitoring, compliance certification. |
+| PostgreSQL + pgvector + RAG | Partial | Actual PostgreSQL 17.12, B-tree exact alias and GIN lexical candidate index tested. 254 fictional routing scenarios passed in backend suite. pgvector migration scaffold not executed; no embeddings, clinical RAG or model integration. |
+| Competition proposal benchmarks (pp. 4–6) | Not Built / not measured | 40 fictional reports / 100 scenarios / extraction target 99% / grounded claims & recall ≥95% / visit prep 30% less / 5 volunteers: these are proposal targets, not achieved or claimed. 40 generated synthetic report fixtures tested but not independently prepared. Self-authored routing and danger rules are not clinical validation. |
+
+Phase 3 evidence: docs/PHASE3-INTEGRATIONS.md, docs/phase3-final-test-results.txt, docs/phase3-launcher-smoke.txt, docs/phase3-report-benchmark.json, tests/test_phase3.py, tests/browser_test.py and screenshots. Phase 2 evidence: docs/phase2-full-test-results.txt, docs/phase2-launcher-smoke.txt, docs/retrieval-benchmark.json, docs/retrieval-index-plan.txt, docs/clinical-page-inventory.json, docs/RETRIEVAL-ENGINEERING.md, tests/test_retrieval.py and new screenshots. Phase 1 evidence (historical): docs/full-test-results.txt, docs/frontend-build.txt, docs/launcher-smoke.txt, docs/screenshots/ and tests/test_product.py, tests/browser_test.py.

@@ -1,0 +1,652 @@
+{
+  "scope": "Self-authored synthetic PDF layouts; not an independent clinical benchmark.",
+  "reports": 40,
+  "mixed_raster_header_reports": 8,
+  "field_observations": 160,
+  "exact_or_correctly_blank": 160,
+  "mismatches": 0,
+  "expected_blank": 24,
+  "detected_conflicts": 8,
+  "cases": [
+    {
+      "fixture": 0,
+      "mode": 0,
+      "expected": {
+        "visit_date": "2026-12-24",
+        "blood_pressure": "110/70",
+        "haemoglobin": null,
+        "weight": "55.0"
+      },
+      "actual": {
+        "visit_date": "2026-12-24",
+        "blood_pressure": "110/70",
+        "haemoglobin": null,
+        "weight": "55.0"
+      }
+    },
+    {
+      "fixture": 1,
+      "mode": 1,
+      "expected": {
+        "visit_date": null,
+        "blood_pressure": "111/71",
+        "haemoglobin": "11.1",
+        "weight": "56.1"
+      },
+      "actual": {
+        "visit_date": null,
+        "blood_pressure": "111/71",
+        "haemoglobin": "11.1",
+        "weight": "56.1"
+      }
+    },
+    {
+      "fixture": 2,
+      "mode": 2,
+      "expected": {
+        "visit_date": "2026-12-22",
+        "blood_pressure": "112/72",
+        "haemoglobin": null,
+        "weight": "57.2"
+      },
+      "actual": {
+        "visit_date": "2026-12-22",
+        "blood_pressure": "112/72",
+        "haemoglobin": null,
+        "weight": "57.2"
+      }
+    },
+    {
+      "fixture": 3,
+      "mode": 3,
+      "expected": {
+        "visit_date": "2026-12-21",
+        "blood_pressure": "113/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-12-21",
+        "blood_pressure": "113/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 4,
+      "mode": 4,
+      "expected": {
+        "visit_date": "2026-12-20",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "59.4"
+      },
+      "actual": {
+        "visit_date": "2026-12-20",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "59.4"
+      }
+    },
+    {
+      "fixture": 5,
+      "mode": 5,
+      "expected": {
+        "visit_date": "2026-12-19",
+        "blood_pressure": "115/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-12-19",
+        "blood_pressure": "115/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 6,
+      "mode": 6,
+      "expected": {
+        "visit_date": "2026-12-18",
+        "blood_pressure": "116/76",
+        "haemoglobin": "11.6",
+        "weight": "61.6"
+      },
+      "actual": {
+        "visit_date": "2026-12-18",
+        "blood_pressure": "116/76",
+        "haemoglobin": "11.6",
+        "weight": "61.6"
+      }
+    },
+    {
+      "fixture": 7,
+      "mode": 7,
+      "expected": {
+        "visit_date": "2026-12-17",
+        "blood_pressure": "117/77",
+        "haemoglobin": "12.7",
+        "weight": "62.7"
+      },
+      "actual": {
+        "visit_date": "2026-12-17",
+        "blood_pressure": "117/77",
+        "haemoglobin": "12.7",
+        "weight": "62.7"
+      }
+    },
+    {
+      "fixture": 8,
+      "mode": 8,
+      "expected": {
+        "visit_date": "2026-12-16",
+        "blood_pressure": "118/78",
+        "haemoglobin": "13.8",
+        "weight": "63.8"
+      },
+      "actual": {
+        "visit_date": "2026-12-16",
+        "blood_pressure": "118/78",
+        "haemoglobin": "13.8",
+        "weight": "63.8"
+      }
+    },
+    {
+      "fixture": 9,
+      "mode": 9,
+      "expected": {
+        "visit_date": "2026-12-15",
+        "blood_pressure": "119/79",
+        "haemoglobin": "14.9",
+        "weight": "64.9"
+      },
+      "actual": {
+        "visit_date": "2026-12-15",
+        "blood_pressure": "119/79",
+        "haemoglobin": "14.9",
+        "weight": "64.9"
+      }
+    },
+    {
+      "fixture": 10,
+      "mode": 0,
+      "expected": {
+        "visit_date": "2026-12-14",
+        "blood_pressure": "120/70",
+        "haemoglobin": null,
+        "weight": "65.0"
+      },
+      "actual": {
+        "visit_date": "2026-12-14",
+        "blood_pressure": "120/70",
+        "haemoglobin": null,
+        "weight": "65.0"
+      }
+    },
+    {
+      "fixture": 11,
+      "mode": 1,
+      "expected": {
+        "visit_date": null,
+        "blood_pressure": "121/71",
+        "haemoglobin": "11.1",
+        "weight": "66.1"
+      },
+      "actual": {
+        "visit_date": null,
+        "blood_pressure": "121/71",
+        "haemoglobin": "11.1",
+        "weight": "66.1"
+      }
+    },
+    {
+      "fixture": 12,
+      "mode": 2,
+      "expected": {
+        "visit_date": "2026-12-12",
+        "blood_pressure": "122/72",
+        "haemoglobin": null,
+        "weight": "67.2"
+      },
+      "actual": {
+        "visit_date": "2026-12-12",
+        "blood_pressure": "122/72",
+        "haemoglobin": null,
+        "weight": "67.2"
+      }
+    },
+    {
+      "fixture": 13,
+      "mode": 3,
+      "expected": {
+        "visit_date": "2026-12-11",
+        "blood_pressure": "123/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-12-11",
+        "blood_pressure": "123/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 14,
+      "mode": 4,
+      "expected": {
+        "visit_date": "2026-12-10",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "69.4"
+      },
+      "actual": {
+        "visit_date": "2026-12-10",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "69.4"
+      }
+    },
+    {
+      "fixture": 15,
+      "mode": 5,
+      "expected": {
+        "visit_date": "2026-12-09",
+        "blood_pressure": "125/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-12-09",
+        "blood_pressure": "125/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 16,
+      "mode": 6,
+      "expected": {
+        "visit_date": "2026-12-08",
+        "blood_pressure": "126/76",
+        "haemoglobin": "11.6",
+        "weight": "71.6"
+      },
+      "actual": {
+        "visit_date": "2026-12-08",
+        "blood_pressure": "126/76",
+        "haemoglobin": "11.6",
+        "weight": "71.6"
+      }
+    },
+    {
+      "fixture": 17,
+      "mode": 7,
+      "expected": {
+        "visit_date": "2026-12-07",
+        "blood_pressure": "127/77",
+        "haemoglobin": "12.7",
+        "weight": "72.7"
+      },
+      "actual": {
+        "visit_date": "2026-12-07",
+        "blood_pressure": "127/77",
+        "haemoglobin": "12.7",
+        "weight": "72.7"
+      }
+    },
+    {
+      "fixture": 18,
+      "mode": 8,
+      "expected": {
+        "visit_date": "2026-12-06",
+        "blood_pressure": "128/78",
+        "haemoglobin": "13.8",
+        "weight": "73.8"
+      },
+      "actual": {
+        "visit_date": "2026-12-06",
+        "blood_pressure": "128/78",
+        "haemoglobin": "13.8",
+        "weight": "73.8"
+      }
+    },
+    {
+      "fixture": 19,
+      "mode": 9,
+      "expected": {
+        "visit_date": "2026-12-05",
+        "blood_pressure": "129/79",
+        "haemoglobin": "14.9",
+        "weight": "74.9"
+      },
+      "actual": {
+        "visit_date": "2026-12-05",
+        "blood_pressure": "129/79",
+        "haemoglobin": "14.9",
+        "weight": "74.9"
+      }
+    },
+    {
+      "fixture": 20,
+      "mode": 0,
+      "expected": {
+        "visit_date": "2026-12-04",
+        "blood_pressure": "130/70",
+        "haemoglobin": null,
+        "weight": "75.0"
+      },
+      "actual": {
+        "visit_date": "2026-12-04",
+        "blood_pressure": "130/70",
+        "haemoglobin": null,
+        "weight": "75.0"
+      }
+    },
+    {
+      "fixture": 21,
+      "mode": 1,
+      "expected": {
+        "visit_date": null,
+        "blood_pressure": "131/71",
+        "haemoglobin": "11.1",
+        "weight": "76.1"
+      },
+      "actual": {
+        "visit_date": null,
+        "blood_pressure": "131/71",
+        "haemoglobin": "11.1",
+        "weight": "76.1"
+      }
+    },
+    {
+      "fixture": 22,
+      "mode": 2,
+      "expected": {
+        "visit_date": "2026-12-02",
+        "blood_pressure": "132/72",
+        "haemoglobin": null,
+        "weight": "77.2"
+      },
+      "actual": {
+        "visit_date": "2026-12-02",
+        "blood_pressure": "132/72",
+        "haemoglobin": null,
+        "weight": "77.2"
+      }
+    },
+    {
+      "fixture": 23,
+      "mode": 3,
+      "expected": {
+        "visit_date": "2026-12-01",
+        "blood_pressure": "133/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-12-01",
+        "blood_pressure": "133/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 24,
+      "mode": 4,
+      "expected": {
+        "visit_date": "2026-11-30",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "79.4"
+      },
+      "actual": {
+        "visit_date": "2026-11-30",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "79.4"
+      }
+    },
+    {
+      "fixture": 25,
+      "mode": 5,
+      "expected": {
+        "visit_date": "2026-11-29",
+        "blood_pressure": "135/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-11-29",
+        "blood_pressure": "135/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 26,
+      "mode": 6,
+      "expected": {
+        "visit_date": "2026-11-28",
+        "blood_pressure": "136/76",
+        "haemoglobin": "11.6",
+        "weight": "81.6"
+      },
+      "actual": {
+        "visit_date": "2026-11-28",
+        "blood_pressure": "136/76",
+        "haemoglobin": "11.6",
+        "weight": "81.6"
+      }
+    },
+    {
+      "fixture": 27,
+      "mode": 7,
+      "expected": {
+        "visit_date": "2026-11-27",
+        "blood_pressure": "137/77",
+        "haemoglobin": "12.7",
+        "weight": "82.7"
+      },
+      "actual": {
+        "visit_date": "2026-11-27",
+        "blood_pressure": "137/77",
+        "haemoglobin": "12.7",
+        "weight": "82.7"
+      }
+    },
+    {
+      "fixture": 28,
+      "mode": 8,
+      "expected": {
+        "visit_date": "2026-11-26",
+        "blood_pressure": "138/78",
+        "haemoglobin": "13.8",
+        "weight": "83.8"
+      },
+      "actual": {
+        "visit_date": "2026-11-26",
+        "blood_pressure": "138/78",
+        "haemoglobin": "13.8",
+        "weight": "83.8"
+      }
+    },
+    {
+      "fixture": 29,
+      "mode": 9,
+      "expected": {
+        "visit_date": "2026-11-25",
+        "blood_pressure": "139/79",
+        "haemoglobin": "14.9",
+        "weight": "84.9"
+      },
+      "actual": {
+        "visit_date": "2026-11-25",
+        "blood_pressure": "139/79",
+        "haemoglobin": "14.9",
+        "weight": "84.9"
+      }
+    },
+    {
+      "fixture": 30,
+      "mode": 0,
+      "expected": {
+        "visit_date": "2026-11-24",
+        "blood_pressure": "140/70",
+        "haemoglobin": null,
+        "weight": "85.0"
+      },
+      "actual": {
+        "visit_date": "2026-11-24",
+        "blood_pressure": "140/70",
+        "haemoglobin": null,
+        "weight": "85.0"
+      }
+    },
+    {
+      "fixture": 31,
+      "mode": 1,
+      "expected": {
+        "visit_date": null,
+        "blood_pressure": "141/71",
+        "haemoglobin": "11.1",
+        "weight": "86.1"
+      },
+      "actual": {
+        "visit_date": null,
+        "blood_pressure": "141/71",
+        "haemoglobin": "11.1",
+        "weight": "86.1"
+      }
+    },
+    {
+      "fixture": 32,
+      "mode": 2,
+      "expected": {
+        "visit_date": "2026-11-22",
+        "blood_pressure": "142/72",
+        "haemoglobin": null,
+        "weight": "87.2"
+      },
+      "actual": {
+        "visit_date": "2026-11-22",
+        "blood_pressure": "142/72",
+        "haemoglobin": null,
+        "weight": "87.2"
+      }
+    },
+    {
+      "fixture": 33,
+      "mode": 3,
+      "expected": {
+        "visit_date": "2026-11-21",
+        "blood_pressure": "143/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-11-21",
+        "blood_pressure": "143/73",
+        "haemoglobin": "13.3",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 34,
+      "mode": 4,
+      "expected": {
+        "visit_date": "2026-11-20",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "89.4"
+      },
+      "actual": {
+        "visit_date": "2026-11-20",
+        "blood_pressure": null,
+        "haemoglobin": "14.4",
+        "weight": "89.4"
+      }
+    },
+    {
+      "fixture": 35,
+      "mode": 5,
+      "expected": {
+        "visit_date": "2026-11-19",
+        "blood_pressure": "145/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      },
+      "actual": {
+        "visit_date": "2026-11-19",
+        "blood_pressure": "145/75",
+        "haemoglobin": "10.5",
+        "weight": null
+      }
+    },
+    {
+      "fixture": 36,
+      "mode": 6,
+      "expected": {
+        "visit_date": "2026-11-18",
+        "blood_pressure": "146/76",
+        "haemoglobin": "11.6",
+        "weight": "91.6"
+      },
+      "actual": {
+        "visit_date": "2026-11-18",
+        "blood_pressure": "146/76",
+        "haemoglobin": "11.6",
+        "weight": "91.6"
+      }
+    },
+    {
+      "fixture": 37,
+      "mode": 7,
+      "expected": {
+        "visit_date": "2026-11-17",
+        "blood_pressure": "147/77",
+        "haemoglobin": "12.7",
+        "weight": "92.7"
+      },
+      "actual": {
+        "visit_date": "2026-11-17",
+        "blood_pressure": "147/77",
+        "haemoglobin": "12.7",
+        "weight": "92.7"
+      }
+    },
+    {
+      "fixture": 38,
+      "mode": 8,
+      "expected": {
+        "visit_date": "2026-11-16",
+        "blood_pressure": "148/78",
+        "haemoglobin": "13.8",
+        "weight": "93.8"
+      },
+      "actual": {
+        "visit_date": "2026-11-16",
+        "blood_pressure": "148/78",
+        "haemoglobin": "13.8",
+        "weight": "93.8"
+      }
+    },
+    {
+      "fixture": 39,
+      "mode": 9,
+      "expected": {
+        "visit_date": "2026-11-15",
+        "blood_pressure": "149/79",
+        "haemoglobin": "14.9",
+        "weight": "94.9"
+      },
+      "actual": {
+        "visit_date": "2026-11-15",
+        "blood_pressure": "149/79",
+        "haemoglobin": "14.9",
+        "weight": "94.9"
+      }
+    }
+  ]
+}

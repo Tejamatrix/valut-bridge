@@ -1,0 +1,18 @@
+{
+  "scenario_count": 254,
+  "authored_novel_cases": 46,
+  "catalog_alias_and_format_cases": 208,
+  "passed": 254,
+  "failed": 0,
+  "incorrect_direct_answers": 0,
+  "response_kind_counts": {
+    "citation": 118,
+    "record": 90,
+    "clarify": 4,
+    "abstain": 28,
+    "urgent": 14
+  },
+  "latency_ms_p50": 0.262,
+  "latency_ms_p95": 0.86,
+  "scope": "Fictional, self-authored routing only; same local PostgreSQL connection, not network or clinical performance."
+}

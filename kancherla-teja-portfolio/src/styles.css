@@ -181,21 +181,24 @@ body {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  align-items: end;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: start;
   overflow: hidden;
 }
 
-/* Spanning mixed Geist + Instrument Serif italic headline */
+/* Spanning mixed Geist + Instrument Serif italic headline in normal grid flow (never overlaps bio!) */
 .about-headline {
-  position: absolute;
-  top: clamp(32px, 5.8vh, 66px);
-  left: clamp(28px, 4.2vw, 68px);
-  max-width: 68%;
+  position: relative;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: clamp(28px, 4.8vh, 56px) clamp(24px, 4vw, 64px) 0 clamp(28px, 4.2vw, 68px);
+  max-width: min(980px, 72vw);
   z-index: 6;
   font-family: var(--font-sans);
-  font-size: clamp(2.1rem, 4.55vw, 4.25rem);
+  font-size: clamp(2rem, 3.85vw, 3.85rem);
   font-weight: 400;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.036em;
   color: rgba(255, 250, 250, 0.96);
   text-shadow: 0 6px 32px rgba(6, 1, 2, 0.65);
@@ -215,7 +218,7 @@ body {
 .about-edge-num {
   position: absolute;
   left: clamp(16px, 2vw, 30px);
-  top: 56%;
+  top: 58%;
   transform: translateY(-50%);
   z-index: 5;
   font-family: var(--font-mono);
@@ -224,15 +227,17 @@ body {
   color: rgba(255, 238, 240, 0.62);
 }
 
-/* Balanced, centered & larger bio block filling the space below the headline */
+/* Balanced, centered bio block in Row 2 (guaranteed separation below headline at every height!) */
 .about-left {
   position: relative;
+  grid-row: 2;
+  grid-column: 1;
   z-index: 5;
   align-self: center;
   justify-self: center;
   width: 100%;
   max-width: 600px;
-  padding: clamp(132px, 20vh, 196px) clamp(28px, 3.6vw, 56px) clamp(36px, 5vh, 64px)
+  padding: clamp(28px, 4.8vh, 56px) clamp(28px, 3.6vw, 56px) clamp(40px, 6vh, 72px)
     clamp(56px, 6vw, 96px);
   will-change: transform, opacity;
 }
@@ -342,8 +347,11 @@ body {
 /* Right Half-Illustration flush to right & bottom with SINGLE border-radius: 50% */
 .about-right {
   position: relative;
+  grid-row: 1 / -1;
+  grid-column: 2;
   width: 100%;
-  height: 100vh;
+  height: 100%;
+  min-height: 100vh;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -1316,15 +1324,14 @@ body {
 
   .about-section {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
     align-items: end;
     min-height: 100vh;
   }
 
   .about-headline {
-    position: relative;
-    top: 0;
-    left: 0;
+    grid-row: auto;
+    grid-column: auto;
     max-width: 100%;
     padding: 48px 24px 12px;
     font-size: clamp(1.85rem, 7vw, 2.6rem);
@@ -1336,6 +1343,8 @@ body {
   }
 
   .about-left {
+    grid-row: auto;
+    grid-column: auto;
     padding: 16px 24px 28px;
     max-width: 100%;
   }
@@ -1346,7 +1355,10 @@ body {
   }
 
   .about-right {
+    grid-row: auto;
+    grid-column: auto;
     height: 54vh;
+    min-height: 0;
     justify-content: flex-end;
   }
 

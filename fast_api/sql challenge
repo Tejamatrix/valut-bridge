@@ -1,0 +1,118 @@
+with avg_employee as (
+SELECT employee_name,department,salary,
+  AVG(salary) over(
+  PARTITION BY department
+  ) AS avg
+from Employees
+)
+SELECT * FROM avg_employee
+WHERE salary > avg
+
+===============================
+challenge 2 
+
+with avg_employee as (
+SELECT employee_name,department,salary,
+  DENSE_RANK() over(
+    PARTITION BY department
+    ORDER BY salary
+  ) AS rnk
+from Employees
+)
+SELECT * FROM avg_employee
+WHERE rnk = 1
+
+challenge 3 
+
+with avg_employee as (
+SELECT employee_name,department,salary,
+  DENSE_RANK() over(
+    PARTITION BY department
+    ORDER BY salary
+  ) AS rnk
+from Employees
+)
+SELECT * FROM avg_employee
+WHERE rnk = 2
+
+challenge 4 
+
+
+with avg_employee as (
+SELECT employee_name,department,salary,
+  ROW_NUMBER() over(
+    PARTITION BY department
+  ) AS row
+from Employees
+)
+SELECT * FROM avg_employee
+WHERE row = 1
+
+challenge 5 
+
+with avg_employee as (
+SELECT employee_name,performance_score,
+  AVG(performance_score) over(
+  PARTITION BY department
+  ) AS score
+from Employees
+)
+SELECT * FROM avg_employee
+WHERE performance_score > score
+
+
+========================================
+intermediate
+
+
+with avg_employee as (
+SELECT employee_name,department,salary,
+  DENSE_RANK() over(
+    PARTITION BY department
+    order by salary
+  )  AS top 
+  from Employees
+)
+SELECT * FROM avg_employee
+where top <= 3
+
+
+challenge 2
+
+
+with avg_employee as (
+SELECT employee_name,department,salary,
+  RANK() over(
+    PARTITION BY department
+    ORDER BY salary 
+  )  AS low
+  from Employees
+)
+SELECT * FROM avg_employee
+where low = 1
+
+challenge 3 
+
+
+with avg_employee as (
+SELECT employee_name,department,joining_date,
+  ROW_NUMBER() over(
+    PARTITION BY department
+  )  AS recent
+  from Employees
+)
+SELECT * FROM avg_employee
+where recent <=2
+
+challenge 4 
+
+
+with more as (
+SELECT employee_name,salary,department,
+  SUM(salary) over(
+   partition by department
+  )  AS recent
+  from Employees
+)
+SELECT * FROM more
+where salary > 0.3 * recent

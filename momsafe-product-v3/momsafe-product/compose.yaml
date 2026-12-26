@@ -1,0 +1,13 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: momsafe
+      POSTGRES_USER: momsafe_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a local password}
+    ports:
+      - "127.0.0.1:5544:5432"
+    volumes:
+      - momsafe_data:/var/lib/postgresql/data
+volumes:
+  momsafe_data:

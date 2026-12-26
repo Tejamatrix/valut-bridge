@@ -1,0 +1,62 @@
+[
+  {
+    "id": "WHO-ANC-2016",
+    "filename": "who.pdf",
+    "title": "WHO recommendations on antenatal care for a positive pregnancy experience",
+    "version": "2016",
+    "url": "https://www.who.int/publications/i/item/9789241549912",
+    "sha256": "338300b76172d410b91048209305fac53e1166c3be295a18b3f2c0c7c6b54182",
+    "physical_pages": 172,
+    "state": "pending",
+    "permissions": "unverified",
+    "clinical_review": "pending",
+    "language_review": "pending",
+    "indexed": false,
+    "notes": "Rights review pending; subsequent guideline updates required"
+  },
+  {
+    "id": "WHO-MENTAL-2022",
+    "filename": "parent mental.pdf",
+    "title": "Guide for integration of perinatal mental health in maternal and child health services",
+    "version": "2022",
+    "url": "https://www.who.int/publications/i/item/9789240057142",
+    "sha256": "79d2c42e4ace43ee346a2bd9ffcdf2072a4c7391228c0f6d42cb247f885670ca",
+    "physical_pages": 66,
+    "state": "pending",
+    "permissions": "unverified",
+    "clinical_review": "pending",
+    "language_review": "pending",
+    "indexed": false,
+    "notes": "Noncommercial/share-alike terms; commercial permission pending"
+  },
+  {
+    "id": "WHO-THINKING-HEALTHY",
+    "filename": "WHO_MSD_MER_15.1_eng.pdf",
+    "title": "Thinking Healthy",
+    "version": "2015",
+    "url": "https://www.who.int/publications/i/item/WHO-MSD-MER-15.1",
+    "sha256": "753bc2a0716d3f62525c5c0ccfc361d42f720d8f04372f0d68688adc118bbfa1",
+    "physical_pages": 180,
+    "state": "pending",
+    "permissions": "unverified",
+    "clinical_review": "pending",
+    "language_review": "pending",
+    "indexed": false,
+    "notes": "Rights review pending; clinician-facing intervention manual"
+  },
+  {
+    "id": "MOHFW-CEMONC-2024-P1",
+    "filename": "newborn.pdf",
+    "title": "Comprehensive Emergency Obstetric and Newborn Care Curriculum, Part I",
+    "version": "2024",
+    "url": "https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/Revised_CEmONC_curriculum_2024-Part_1.pdf",
+    "sha256": "69cd8832a47cf89d19f383050f3f053c8b83e994ebfd8c1a9b14f58675c5dad7",
+    "physical_pages": 230,
+    "state": "pending",
+    "permissions": "unverified",
+    "clinical_review": "pending",
+    "language_review": "pending",
+    "indexed": false,
+    "notes": "Rights review pending; clinician training; full OCR needed"
+  }
+]

@@ -1,0 +1,11 @@
+MomSafe development: FICTIONAL DATA ONLY. Starting local PostgreSQL.
+Database schema applied; app role scoped and RLS enabled.
+INFO:     Started server process [33]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+MomSafe is ready: http://127.0.0.1:8000 (keep this window open; Ctrl+C stops it).
+HTTP health:
+{"mode":"development","database":"postgresql","clinical_release":false,"approved_sources":false}
+Home HTML served.
+Second startup used the existing local PostgreSQL data directory and keys.

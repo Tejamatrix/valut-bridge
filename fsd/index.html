@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DOM Counter</title>
+</head>
+<body>
+    <h1 id="counter">0</h1>
+
+    <button id="increase">Increase</button>
+    <button id="decrease">Decrease</button>
+    <button id="reset">Reset</button>
+
+    <script>
+        let count = 0;
+
+        const counter = document.getElementById("counter")
+        
+        const increment = document.getElementById("increase")
+
+        increment.addEventListener("click",function(){
+             count+=1
+             counter.textContent = count
+        })
+        const decrement = document.getElementById("decrease")
+
+        decrement.addEventListener("click",function(){
+              count-=1
+              if(count<0)
+              {
+                count = 0
+              }
+              counter.textContent = count
+        })
+        const reset = document.getElementById("reset")
+
+        reset.addEventListener("click",function(){
+              count = 0
+              counter.textContent = count
+        })
+
+    </script>
+</body>
+</html>

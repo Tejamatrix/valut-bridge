@@ -1,0 +1,59 @@
+[
+  {
+    "id": "WHO-ANC-2016",
+    "title": "WHO recommendations on antenatal care for a positive pregnancy experience",
+    "url": "https://www.who.int/publications/i/item/9789241549912",
+    "status": "received; pending permissions, updates, clinician and language review",
+    "indexed": false,
+    "sha256": "338300b76172d410b91048209305fac53e1166c3be295a18b3f2c0c7c6b54182",
+    "physical_pages": 172
+  },
+  {
+    "id": "MOHFW-ANC-2010",
+    "title": "Guidelines for Antenatal Care and Skilled Attendance at Birth",
+    "url": "https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/sba_guidelines_for_skilled_attendance_at_birth.pdf",
+    "status": "awaiting uploaded copy, update and licence review",
+    "indexed": false
+  },
+  {
+    "id": "NHM-DATING",
+    "title": "Journey of First 1000 Days, English, p.45 (PDF p.62)",
+    "url": "https://nhm.gov.in/New-Update-2022-24/CH-Programmes/RBSK-ECD/RBSK-ECD-Journey-of-First-1000-Days-%20English.pdf#page=62",
+    "status": "public source for approximate 280-day calculation; not indexed for answers",
+    "indexed": false
+  },
+  {
+    "id": "WHO-POSTNATAL-2022",
+    "title": "WHO recommendations on maternal and newborn care for a positive postnatal experience",
+    "url": "https://www.who.int/publications/i/item/9789240045989",
+    "status": "future scope, awaiting review",
+    "indexed": false
+  },
+  {
+    "id": "WHO-MENTAL-2022",
+    "title": "Guide for integration of perinatal mental health in maternal and child health services",
+    "url": "https://www.who.int/publications/i/item/9789240057142",
+    "status": "received; pending permissions, updates, clinician and language review",
+    "indexed": false,
+    "sha256": "79d2c42e4ace43ee346a2bd9ffcdf2072a4c7391228c0f6d42cb247f885670ca",
+    "physical_pages": 66
+  },
+  {
+    "id": "WHO-THINKING-HEALTHY",
+    "title": "Thinking Healthy",
+    "url": "https://www.who.int/publications/i/item/WHO-MSD-MER-15.1",
+    "status": "received; pending permissions, updates, clinician and language review",
+    "indexed": false,
+    "sha256": "753bc2a0716d3f62525c5c0ccfc361d42f720d8f04372f0d68688adc118bbfa1",
+    "physical_pages": 180
+  },
+  {
+    "id": "MOHFW-CEMONC-2024-P1",
+    "title": "Comprehensive Emergency Obstetric and Newborn Care Curriculum, Part I",
+    "url": "https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/Revised_CEmONC_curriculum_2024-Part_1.pdf",
+    "status": "received; no embedded text; needs full OCR and review",
+    "indexed": false,
+    "sha256": "69cd8832a47cf89d19f383050f3f053c8b83e994ebfd8c1a9b14f58675c5dad7",
+    "physical_pages": 230
+  }
+]

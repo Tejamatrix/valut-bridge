@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AETHER · 02 — Interactive 3D Particle Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-C6ds5XON.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DzuTpRLw.css">
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <!-- Subtle top telemetry chrome -->
+    <header class="hud-top">
+      <div class="brand-mark">
+        <span class="dot"></span>
+        <span class="brand-title">AETHER</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub" id="state-label">IDLE · FACE</span>
+      </div>
+
+      <div class="telemetry-group">
+        <span class="meta-pill" id="count-pill">—</span>
+        <span class="fps-pill" id="stats-pill">60 FPS</span>
+      </div>
+    </header>
+
+    <!-- Minimal floating cinematic State Dock (bottom-center) -->
+    <nav class="state-dock" aria-label="Animation states">
+      <button type="button" class="dock-btn active" data-state="idle" title="Idle breathing (1)">
+        <span class="dock-dot"></span>
+        <span>Idle</span>
+      </button>
+      <button type="button" class="dock-btn" data-state="pulse" title="Energy pulse wave (2 / Space)">
+        <span>Pulse</span>
+      </button>
+      <button type="button" class="dock-btn" data-state="explode" title="Scatter outward in 3D (3)">
+        <span>Explode</span>
+      </button>
+      <button type="button" class="dock-btn" data-state="reconstruct" title="Re-assemble face (4)">
+        <span>Reconstruct</span>
+      </button>
+      <button type="button" class="dock-btn" data-state="morph" title="Morph formation (5)">
+        <span>Morph</span>
+      </button>
+    </nav>
+
+    <!-- Subtle interaction caption -->
+    <div class="hud-hint" id="hud-hint">
+      Move cursor to ripple &nbsp;·&nbsp; Click to pulse &nbsp;·&nbsp; Drag to orbit &nbsp;·&nbsp; Keys 1–5
+    </div>
+
+    <!-- Collapsible glassmorphism Controls drawer (bottom-right) -->
+    <aside class="hud-controls" id="controls-panel" data-collapsed="true">
+      <button
+        class="controls-toggle"
+        id="controls-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="controls-body"
+      >
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+          <circle cx="9" cy="6" r="2" fill="#070d16" />
+          <circle cx="15" cy="12" r="2" fill="#070d16" />
+          <circle cx="11" cy="18" r="2" fill="#070d16" />
+        </svg>
+        <span>Controls</span>
+      </button>
+
+      <div class="controls-body" id="controls-body">
+        <div class="panel-section">
+          <div class="section-label">Formation</div>
+          <div class="seg-grid seg-4" id="morph-group">
+            <button type="button" class="seg-btn active" data-morph="0">Face</button>
+            <button type="button" class="seg-btn" data-morph="1">Core</button>
+            <button type="button" class="seg-btn" data-morph="2">Helix</button>
+            <button type="button" class="seg-btn" data-morph="3">Vortex</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-label">Cursor Field</div>
+          <div class="seg-grid seg-3" id="mode-group">
+            <button type="button" class="seg-btn active" data-mode="repel">Repel</button>
+            <button type="button" class="seg-btn" data-mode="attract">Attract</button>
+            <button type="button" class="seg-btn" data-mode="swirl">Swirl</button>
+          </div>
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <label class="ctrl-row">
+          <span class="ctrl-head">
+            <span>Force</span>
+            <output id="val-force">1.15</output>
+          </span>
+          <input type="range" id="ctrl-force" min="0.2" max="2.4" step="0.05" value="1.15" />
+        </label>
+
+        <label class="ctrl-row">
+          <span class="ctrl-head">
+            <span>Bounce</span>
+            <output id="val-bounce">1.05</output>
+          </span>
+          <input type="range" id="ctrl-bounce" min="0.4" max="2.0" step="0.05" value="1.05" />
+        </label>
+
+        <label class="ctrl-row">
+          <span class="ctrl-head">
+            <span>Turbulence</span>
+            <output id="val-swarm">1.00</output>
+          </span>
+          <input type="range" id="ctrl-swarm" min="0.0" max="2.0" step="0.05" value="1.0" />
+        </label>
+
+        <label class="ctrl-row">
+          <span class="ctrl-head">
+            <span>Bloom Glow</span>
+            <output id="val-bloom">0.24</output>
+          </span>
+          <input type="range" id="ctrl-bloom" min="0.0" max="1.0" step="0.02" value="0.24" />
+        </label>
+
+        <label class="ctrl-row">
+          <span class="ctrl-head">
+            <span>Light Angle</span>
+            <output id="val-light">-0.35</output>
+          </span>
+          <input type="range" id="ctrl-light" min="-1.8" max="1.8" step="0.05" value="-0.35" />
+        </label>
+
+        <label class="ctrl-row">
+          <span class="ctrl-head">
+            <span>Relief Depth</span>
+            <output id="val-depth">1.00</output>
+          </span>
+          <input type="range" id="ctrl-depth" min="0.5" max="1.5" step="0.05" value="1.0" />
+        </label>
+
+        <div class="panel-divider"></div>
+
+        <div class="panel-footer">
+          <div class="seg-grid seg-3 quality-grid" id="quality-group">
+            <button type="button" class="seg-btn active" data-quality="auto">Auto</button>
+            <button type="button" class="seg-btn" data-quality="high">High</button>
+            <button type="button" class="seg-btn" data-quality="eco">Eco</button>
+          </div>
+          <button type="button" id="btn-reset" class="pill-btn reset-btn">Reset</button>
+        </div>
+      </div>
+    </aside>
+
+  </body>
+</html>

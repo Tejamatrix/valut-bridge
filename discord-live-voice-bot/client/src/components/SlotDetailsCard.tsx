@@ -18,15 +18,19 @@ import {
   Users,
 } from 'lucide-react';
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:4000';
+const rawServerUrl = (import.meta.env.VITE_SERVER_URL as string) || 'http://localhost:4000';
+const SERVER_URL = rawServerUrl.replace(/\/+$/, '');
 
 interface Props {
   slotNumber: number;
   account?: AccountSummary;
+  totalActiveAccounts?: number;
   onAddAccount: (token: string, slot?: number) => Promise<any>;
   onRemoveAccount: (accountId: string) => void;
   onJoinChannel: (guildId: string, channelId: string, accountId: string) => void;
+  onJoinAllChannels?: (guildId: string, channelId: string) => void;
   onLeaveChannel: (accountId: string) => void;
+  onLeaveAllChannels?: () => void;
   onSetMute: (mute: boolean, accountId: string) => void;
   onSetDeaf: (deaf: boolean, accountId: string) => void;
 }
@@ -34,10 +38,13 @@ interface Props {
 export const SlotDetailsCard: React.FC<Props> = ({
   slotNumber,
   account,
+  totalActiveAccounts = 1,
   onAddAccount,
   onRemoveAccount,
   onJoinChannel,
+  onJoinAllChannels,
   onLeaveChannel,
+  onLeaveAllChannels,
   onSetMute,
   onSetDeaf,
 }) => {
@@ -45,6 +52,7 @@ export const SlotDetailsCard: React.FC<Props> = ({
   const [tokenInput, setTokenInput] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
   const [slotError, setSlotError] = useState<string | null>(null);
+  const [isJoiningAll, setIsJoiningAll] = useState(false);
 
   // Channel router state for connected slot
   const [guilds, setGuilds] = useState<GuildData[]>([]);
@@ -62,38 +70,49 @@ export const SlotDetailsCard: React.FC<Props> = ({
   const [isJoiningInvite, setIsJoiningInvite] = useState(false);
   const [inviteMsg, setInviteMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  const accountId = account?.id;
+  const accountOnline = account?.profile.status === 'online';
+  const accountGuildCount = account?.profile.guildCount ?? 0;
+
   // Fetch servers for this specific account
   const fetchGuilds = useCallback(async () => {
-    if (!account) return;
+    if (!accountId || !accountOnline) return;
     setIsLoadingGuilds(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
     try {
       const res = await fetch(
-        `${SERVER_URL}/api/guilds?accountId=${encodeURIComponent(account.id)}`
+        `${SERVER_URL}/api/guilds?accountId=${encodeURIComponent(accountId)}`,
+        { signal: controller.signal }
       );
       const data = await res.json();
       if (data.success && data.guilds) {
         setGuilds(data.guilds);
-        // If nothing selected yet and we have servers, select the first one
-        if (!selectedGuildId && data.guilds.length > 0) {
-          setSelectedGuildId(data.guilds[0].id);
+        if (data.guilds.length > 0) {
+          setSelectedGuildId((prev) => prev || data.guilds[0].id);
+          const firstWithChannels = data.guilds[0];
+          if (firstWithChannels?.channels?.length > 0) {
+            setSelectedChannelId((prev) => prev || firstWithChannels.channels[0].id);
+          }
         }
       }
     } catch {
       // Ignore
     } finally {
+      clearTimeout(timer);
       setIsLoadingGuilds(false);
     }
-  }, [account, selectedGuildId]);
+  }, [accountId, accountOnline]);
 
   useEffect(() => {
-    if (account) {
+    if (accountId && accountOnline) {
       fetchGuilds();
-    } else {
+    } else if (!accountId) {
       setGuilds([]);
       setSelectedGuildId('');
       setSelectedChannelId('');
     }
-  }, [account, fetchGuilds]);
+  }, [accountId, accountOnline, accountGuildCount, fetchGuilds]);
 
   // Handle server dropdown change
   const handleGuildChange = async (gId: string) => {
@@ -101,10 +120,20 @@ export const SlotDetailsCard: React.FC<Props> = ({
     setSelectedChannelId('');
     if (!gId || !account) return;
 
+    // Channels are already preloaded by /api/guilds cache — instant 0ms switch
+    const cachedGuild = guilds.find((g) => g.id === gId);
+    if (cachedGuild && cachedGuild.channels && cachedGuild.channels.length > 0) {
+      setSelectedChannelId(cachedGuild.channels[0].id);
+      return;
+    }
+
     setLoadingChannels(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
     try {
       const res = await fetch(
-        `${SERVER_URL}/api/guilds/${gId}/channels?accountId=${encodeURIComponent(account.id)}`
+        `${SERVER_URL}/api/guilds/${gId}/channels?accountId=${encodeURIComponent(account.id)}`,
+        { signal: controller.signal }
       );
       const data = await res.json();
       if (data.success && data.channels && data.channels.length > 0) {
@@ -116,6 +145,7 @@ export const SlotDetailsCard: React.FC<Props> = ({
     } catch {
       // Ignore
     } finally {
+      clearTimeout(timer);
       setLoadingChannels(false);
     }
   };
@@ -186,6 +216,7 @@ export const SlotDetailsCard: React.FC<Props> = ({
 
   const handleJoinClick = async () => {
     if (!account) return;
+    setSlotError(null);
     setIsJoining(true);
     try {
       if (manualMode) {
@@ -197,8 +228,27 @@ export const SlotDetailsCard: React.FC<Props> = ({
           await onJoinChannel(selectedGuildId, selectedChannelId, account.id);
         }
       }
+    } catch (err: any) {
+      setSlotError(err?.message || 'Failed to join voice channel.');
     } finally {
       setIsJoining(false);
+    }
+  };
+
+  const handleJoinAllClick = async () => {
+    if (!onJoinAllChannels) return;
+    const gId = manualMode ? manualGuildId.trim() : selectedGuildId;
+    const chId = manualMode ? manualChannelId.trim() : selectedChannelId;
+    if (!gId || !chId) return;
+
+    setSlotError(null);
+    setIsJoiningAll(true);
+    try {
+      await onJoinAllChannels(gId, chId);
+    } catch (err: any) {
+      setSlotError(err?.message || 'Failed to deploy bots to voice channel.');
+    } finally {
+      setIsJoiningAll(false);
     }
   };
 
@@ -501,6 +551,17 @@ export const SlotDetailsCard: React.FC<Props> = ({
                     <span>CONNECTED TO: #{account.voiceState?.channelName || account.voiceState?.channelId}</span>
                   </span>
 
+                <div className="flex items-center space-x-2">
+                  {onLeaveAllChannels && (
+                    <button
+                      type="button"
+                      onClick={() => onLeaveAllChannels()}
+                      className="px-3 py-1.5 rounded-xl text-xs font-black bg-[#222429] hover:bg-[#2c2e35] text-gray-300 border border-[#35373d] transition-all cursor-pointer"
+                      title="Disconnect all bots from VC"
+                    >
+                      LEAVE ALL BOTS
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onLeaveChannel(account.id)}
@@ -509,6 +570,7 @@ export const SlotDetailsCard: React.FC<Props> = ({
                     <PhoneOff className="w-3.5 h-3.5" />
                     <span>LEAVE VC</span>
                   </button>
+                </div>
                 </div>
 
                 <div className="flex items-center space-x-2 pt-1">
@@ -573,11 +635,34 @@ export const SlotDetailsCard: React.FC<Props> = ({
                   ))}
                 </select>
 
+                {/* 1. DOMINATION BUTTON: JOIN ALL BOTS */}
+                {onJoinAllChannels && (
+                  <button
+                    type="button"
+                    onClick={handleJoinAllClick}
+                    disabled={isJoinDisabled || isJoiningAll}
+                    className="w-full py-3 px-4 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-black shadow-lg shadow-amber-400/25 flex items-center justify-center space-x-2 transition-all cursor-pointer border border-amber-300"
+                  >
+                    {isJoiningAll ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-black" />
+                        <span>DEPLOYING ALL {totalActiveAccounts} BOTS...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 text-black" />
+                        <span>⚡ JOIN ALL BOTS TO THIS CHANNEL ({totalActiveAccounts} BOTS)</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {/* 2. JOIN SINGLE BOT (CURRENT SLOT) */}
                 <button
                   type="button"
                   onClick={handleJoinClick}
                   disabled={isJoinDisabled}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl text-xs font-black bg-[#222428] hover:bg-[#2b2d31] border border-[#35373c] disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center space-x-2 transition-all cursor-pointer"
                 >
                   {isJoining ? (
                     <>
@@ -586,11 +671,17 @@ export const SlotDetailsCard: React.FC<Props> = ({
                     </>
                   ) : (
                     <>
-                      <PhoneCall className="w-4 h-4" />
-                      <span>JOIN VOICE CHANNEL</span>
+                      <PhoneCall className="w-4 h-4 text-emerald-400" />
+                      <span>Join Only Slot #{slotNumber}</span>
                     </>
                   )}
                 </button>
+              </div>
+            )}
+            {(slotError || account?.voiceState?.errorMessage) && (
+              <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400 flex items-start space-x-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{slotError || account?.voiceState?.errorMessage}</span>
               </div>
             )}
           </div>
@@ -624,16 +715,38 @@ export const SlotDetailsCard: React.FC<Props> = ({
                 onChange={(e) => setManualChannelId(e.target.value)}
                 className="px-3 py-2 bg-[#18191c] border border-[#2b2d31] rounded-lg text-xs text-white focus:outline-none focus:border-amber-400"
               />
+              {onJoinAllChannels && (
+                <button
+                  type="button"
+                  onClick={handleJoinAllClick}
+                  disabled={!manualGuildId.trim() || !manualChannelId.trim() || isJoiningAll}
+                  className="col-span-full py-2.5 px-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-black rounded-lg text-xs font-black flex items-center justify-center space-x-1.5 cursor-pointer shadow-md shadow-amber-400/20"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>⚡ Deploy All Bots by ID ({totalActiveAccounts} Bots)</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleJoinClick}
                 disabled={!manualGuildId.trim() || !manualChannelId.trim() || isJoining}
-                className="col-span-full py-2 px-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
+                className="col-span-full py-2 px-3 bg-[#222428] hover:bg-[#2b2d31] border border-[#35373c] disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
               >
-                Join by ID
+                Join Slot #{slotNumber} Only by ID
               </button>
             </div>
           )}
+        </div>
+
+        {/* Mobile / Android Audio Tip */}
+        <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-start space-x-2.5 text-[11px] text-amber-300">
+          <AlertCircle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+          <div className="space-y-0.5">
+            <span className="font-bold text-amber-400">Mobile Rap Battler Notice:</span>
+            <p className="text-gray-300 text-[10px] leading-relaxed">
+              If phone displays <span className="text-amber-300 font-semibold">"Chrome cannot record now as Discord is recording"</span>, <strong>mute or deafen your mic inside the Discord mobile app</strong>. Android blocks Chrome when Discord mic is on. The bots will broadcast your rap for you!
+            </p>
+          </div>
         </div>
       </div>
     </div>

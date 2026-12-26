@@ -1,6 +1,6 @@
 import React from 'react';
-import { Mic, Power, Zap, Sparkles } from 'lucide-react';
-import type { SpeakMode, GodXParams } from '../types';
+import { Mic, Power, Zap, Sparkles, Shield } from 'lucide-react';
+import type { SpeakMode, GodXParams, VoiceFxConfig, VoiceFxMode, AutotuneScale } from '../types';
 
 interface Props {
   audioDevices: MediaDeviceInfo[];
@@ -15,6 +15,10 @@ interface Props {
   onStartMic: () => void;
   onStopMic: () => void;
   micError: string | null;
+  cutThroughMode?: boolean;
+  onToggleCutThrough?: (enabled: boolean) => void;
+  voiceFx?: VoiceFxConfig;
+  onChangeVoiceFx?: React.Dispatch<React.SetStateAction<VoiceFxConfig>>;
 }
 
 export const AudioSettings: React.FC<Props> = ({
@@ -30,6 +34,10 @@ export const AudioSettings: React.FC<Props> = ({
   onStartMic,
   onStopMic,
   micError,
+  cutThroughMode = false,
+  onToggleCutThrough,
+  voiceFx,
+  onChangeVoiceFx,
 }) => {
   // Mode label helper
   const getTalksetMode = (t: number) => {
@@ -55,32 +63,186 @@ export const AudioSettings: React.FC<Props> = ({
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h2 className="text-base font-black text-white tracking-wider">GOD-X APEX DSP ENGINE</h2>
+              <h2 className="text-base font-black text-white tracking-wider">GOD-X STUDIO EQ MAX ENGINE</h2>
               <span className="text-[9px] px-2 py-0.5 rounded bg-[#ff0055]/20 text-[#ff0055] border border-[#ff0055]/40 font-mono font-bold tracking-widest">
-                V10 LOUD
+                5-BAND EQ + STADIUM ECHO
               </span>
             </div>
-            <p className="text-xs text-gray-400">Psychoacoustic Presence, Asymmetric Wavefolding & True Peak Limiter</p>
+            <p className="text-xs text-gray-400">RNNoise WASM, -45 dBFS Gate, 5-Band EQ Split Limiter &amp; Dual-Tap Arena Echo</p>
           </div>
         </div>
 
-        {/* Mic Activation Button */}
-        <button
-          onClick={micActive ? onStopMic : onStartMic}
-          className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${
-            micActive
-              ? 'bg-[#00ff66]/10 hover:bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/40 shadow-[0_0_12px_rgba(0,255,102,0.2)]'
-              : 'bg-gradient-to-r from-[#ff0055] to-purple-600 hover:opacity-90 text-white'
-          }`}
-        >
-          <Power className="w-3.5 h-3.5" />
-          <span>{micActive ? 'Engine Online' : 'Start Engine'}</span>
-        </button>
+        {/* Anti-Overlap Cut-Through & Mic Activation */}
+        <div className="flex items-center space-x-2">
+          {onToggleCutThrough && (
+            <button
+              type="button"
+              onClick={() => onToggleCutThrough(!cutThroughMode)}
+              title="Trims sub-150Hz mud & wet smear and boosts 2.2-4.5kHz speech bite to pierce over loud opponents"
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer border ${
+                cutThroughMode
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50 shadow-[0_0_12px_rgba(34,211,238,0.25)]'
+                  : 'bg-[#141518] hover:bg-[#24262b] text-gray-300 border-[#2b2d31]'
+              }`}
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>Cut-Through: {cutThroughMode ? 'ON' : 'OFF'}</span>
+            </button>
+          )}
+          <button
+            onClick={micActive ? onStopMic : onStartMic}
+            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${
+              micActive
+                ? 'bg-[#00ff66]/10 hover:bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/40 shadow-[0_0_12px_rgba(0,255,102,0.2)]'
+                : 'bg-gradient-to-r from-[#ff0055] to-purple-600 hover:opacity-90 text-white'
+            }`}
+          >
+            <Power className="w-3.5 h-3.5" />
+            <span>{micActive ? 'Engine Online' : 'Start Engine'}</span>
+          </button>
+        </div>
       </div>
 
       {micError && (
         <div className="mb-4 text-xs text-red-400 bg-red-500/10 border border-red-500/20 p-2.5 rounded-xl">
           {micError}
+        </div>
+      )}
+
+      {/* HIGH-PITCH CHIPMUNK BEEP & LOUD AUTOTUNE PITCH FX */}
+      {voiceFx && onChangeVoiceFx && (
+        <div className="mb-5 p-3.5 rounded-xl bg-[#141518] border border-fuchsia-500/35">
+          <div className="flex items-center justify-between text-[10px] font-mono font-black text-fuchsia-300 uppercase tracking-widest mb-2">
+            <span>🎤 Voice Pitch Highlight: Beep Chipmunk &amp; Loud Autotune</span>
+            <span className="text-gray-400">
+              {voiceFx.mode === 'chipmunk'
+                ? `${voiceFx.chipmunkPitch.toFixed(2)}x HIGH PITCH`
+                : voiceFx.mode === 'autotune'
+                ? `${voiceFx.autotuneScale.toUpperCase()} + ${Math.round(voiceFx.autotuneLoudBoost * 100)}% BOOST`
+                : 'NATURAL TONE'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            {[
+              { id: 'off' as VoiceFxMode, label: '🎙️ NORMAL', sub: 'Raw Voice Pitch' },
+              { id: 'chipmunk' as VoiceFxMode, label: '🐿️ BEEP CHIPMUNK', sub: 'Ultra-High Pitch' },
+              { id: 'autotune' as VoiceFxMode, label: '🤖 LOUD AUTOTUNE', sub: 'Hard Snap + Boost' },
+            ].map((opt) => {
+              const active = voiceFx.mode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeVoiceFx((prev) => ({ ...prev, mode: opt.id }))}
+                  className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-fuchsia-600/30 via-pink-500/25 to-purple-600/25 border-fuchsia-400 text-white shadow-[0_0_14px_rgba(217,70,239,0.35)]'
+                      : 'bg-[#1b1d22] hover:bg-[#24262c] border-[#2b2d31] text-gray-300'
+                  }`}
+                >
+                  <div className="text-xs font-black">{opt.label}</div>
+                  <div className="text-[10px] font-mono text-gray-400">{opt.sub}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {voiceFx.mode === 'chipmunk' && (
+            <div className="space-y-2 pt-2 border-t border-[#2b2d31]">
+              <div className="flex justify-between text-[11px] font-bold text-gray-300 uppercase tracking-wider font-mono">
+                <span>HIGH-PITCH SHIFT (BEEP CHIPMUNK)</span>
+                <b className="text-fuchsia-400">{voiceFx.chipmunkPitch.toFixed(2)}x</b>
+              </div>
+              <input
+                type="range"
+                min="1.35"
+                max="2.40"
+                step="0.05"
+                value={voiceFx.chipmunkPitch}
+                onChange={(e) => onChangeVoiceFx((prev) => ({ ...prev, chipmunkPitch: parseFloat(e.target.value) }))}
+                className="w-full h-1.5 bg-[#1e1f22] rounded-lg appearance-none cursor-pointer accent-fuchsia-400"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: '1.60x Chipmunk', val: 1.60 },
+                  { label: '1.85x Beep-Chipmunk', val: 1.85 },
+                  { label: '2.15x Ultra-High Beep', val: 2.15 },
+                  { label: '2.40x Extreme Peak', val: 2.40 },
+                ].map((preset) => (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    onClick={() => onChangeVoiceFx((prev) => ({ ...prev, chipmunkPitch: preset.val }))}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer ${
+                      Math.abs(voiceFx.chipmunkPitch - preset.val) < 0.03
+                        ? 'bg-fuchsia-500 text-white border-fuchsia-300'
+                        : 'bg-[#1b1d22] text-gray-300 border-[#2b2d31] hover:bg-[#24262c]'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {voiceFx.mode === 'autotune' && (
+            <div className="space-y-2.5 pt-2 border-t border-[#2b2d31]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-bold text-gray-300 uppercase">AUTOTUNE SCALE:</span>
+                <div className="flex gap-1.5">
+                  {(['minor', 'major', 'chromatic'] as AutotuneScale[]).map((sc) => (
+                    <button
+                      key={sc}
+                      type="button"
+                      onClick={() => onChangeVoiceFx((prev) => ({ ...prev, autotuneScale: sc }))}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase border cursor-pointer ${
+                        voiceFx.autotuneScale === sc
+                          ? 'bg-fuchsia-500 text-white border-fuchsia-300'
+                          : 'bg-[#1b1d22] text-gray-300 border-[#2b2d31]'
+                      }`}
+                    >
+                      {sc}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex justify-between text-[11px] font-bold text-gray-300 uppercase font-mono mb-1">
+                    <span>AUTOTUNE SNAP</span>
+                    <b className="text-fuchsia-400">{Math.round(voiceFx.autotuneSnap * 100)}%</b>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.3"
+                    max="1"
+                    step="0.05"
+                    value={voiceFx.autotuneSnap}
+                    onChange={(e) => onChangeVoiceFx((prev) => ({ ...prev, autotuneSnap: parseFloat(e.target.value) }))}
+                    className="w-full h-1.5 bg-[#1e1f22] rounded-lg appearance-none cursor-pointer accent-fuchsia-400"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] font-bold text-gray-300 uppercase font-mono mb-1">
+                    <span>AUTOTUNE LOUD BOOST</span>
+                    <b className="text-amber-400">{Math.round(voiceFx.autotuneLoudBoost * 100)}%</b>
+                  </div>
+                  <input
+                    type="range"
+                    min="1.0"
+                    max="2.0"
+                    step="0.05"
+                    value={voiceFx.autotuneLoudBoost}
+                    onChange={(e) => onChangeVoiceFx((prev) => ({ ...prev, autotuneLoudBoost: parseFloat(e.target.value) }))}
+                    className="w-full h-1.5 bg-[#1e1f22] rounded-lg appearance-none cursor-pointer accent-amber-400"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -146,6 +308,9 @@ export const AudioSettings: React.FC<Props> = ({
           onChange={(e) => onUpdateParam('talkset', parseFloat(e.target.value))}
           className="w-full h-1.5 bg-[#141518] rounded-lg appearance-none cursor-pointer accent-[#ff0055]"
         />
+        <div className="text-[10px] font-mono text-gray-400 mt-1">
+          {params.talkset > 0.6 ? 'Wavefolder ACTIVE (> 60%)' : 'Wavefolder DISABLED (clean <= 60%)'}
+        </div>
       </div>
 
       <div className="space-y-3.5">
@@ -210,28 +375,11 @@ export const AudioSettings: React.FC<Props> = ({
         </div>
 
         {/* SPATIAL & REVERB GRID */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* DUAL-EAR WIDE */}
-          <div>
-            <div className="flex justify-between text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-1 font-mono">
-              <span>HAAS STEREO WIDENER</span>
-              <b className="text-[#00ffea]">{Math.round(params.wide * 100)}%</b>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={params.wide}
-              onChange={(e) => onUpdateParam('wide', parseFloat(e.target.value))}
-              className="w-full h-1.5 bg-[#141518] rounded-lg appearance-none cursor-pointer accent-[#00ffea]"
-            />
-          </div>
-
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* ARENA ECHO */}
           <div>
             <div className="flex justify-between text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-1 font-mono">
-              <span>ARENA FEEDBACK ECHO</span>
+              <span>BACKGROUND ECHO</span>
               <b className="text-[#ff0055]">{Math.round(params.echo * 100)}%</b>
             </div>
             <input
@@ -242,6 +390,40 @@ export const AudioSettings: React.FC<Props> = ({
               value={params.echo}
               onChange={(e) => onUpdateParam('echo', parseFloat(e.target.value))}
               className="w-full h-1.5 bg-[#141518] rounded-lg appearance-none cursor-pointer accent-[#ff0055]"
+            />
+          </div>
+
+          {/* STEREO REVERB */}
+          <div>
+            <div className="flex justify-between text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-1 font-mono">
+              <span>ARENA REVERB</span>
+              <b className="text-purple-400">{Math.round((params.reverb ?? 0) * 100)}%</b>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={params.reverb ?? 0}
+              onChange={(e) => onUpdateParam('reverb', parseFloat(e.target.value))}
+              className="w-full h-1.5 bg-[#141518] rounded-lg appearance-none cursor-pointer accent-purple-500"
+            />
+          </div>
+
+          {/* DUAL-EAR WIDE */}
+          <div>
+            <div className="flex justify-between text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-1 font-mono">
+              <span>HAAS WIDENER</span>
+              <b className="text-[#00ffea]">{Math.round(params.wide * 100)}%</b>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={params.wide}
+              onChange={(e) => onUpdateParam('wide', parseFloat(e.target.value))}
+              className="w-full h-1.5 bg-[#141518] rounded-lg appearance-none cursor-pointer accent-[#00ffea]"
             />
           </div>
         </div>

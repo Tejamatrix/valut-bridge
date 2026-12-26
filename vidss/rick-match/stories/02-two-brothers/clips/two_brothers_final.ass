@@ -1,0 +1,68 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Rick,Impact,82,&H00FFFFFF,&H0000FFFF,&H0022161B,&H80000000,-1,0,0,0,100,100,1,0,1,6,3,2,60,60,520,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.50,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}TWO BROTHERS
+Dialogue: 0,0:00:00.50,0:00:01.02,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}GREW UP
+Dialogue: 0,0:00:01.02,0:00:01.48,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}TOGETHER.
+Dialogue: 0,0:00:01.88,0:00:02.38,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}ALEX WAS
+Dialogue: 0,0:00:02.38,0:00:03.04,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}MISCHIEVOUS,
+Dialogue: 0,0:00:03.18,0:00:03.80,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WHILE DANIEL
+Dialogue: 0,0:00:03.80,0:00:04.56,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WAS DISCIPLINED
+Dialogue: 0,0:00:04.56,0:00:05.68,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}AND HARDWORKING.
+Dialogue: 0,0:00:06.20,0:00:06.66,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}TWENTY YEARS
+Dialogue: 0,0:00:06.66,0:00:07.12,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}LATER,
+Dialogue: 0,0:00:07.24,0:00:07.62,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEIR FATHER
+Dialogue: 0,0:00:07.62,0:00:08.20,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}GAVE EACH
+Dialogue: 0,0:00:08.20,0:00:08.46,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}OF THEM
+Dialogue: 0,0:00:08.46,0:00:09.03,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}TWENTY THOUSAND
+Dialogue: 0,0:00:09.03,0:00:09.84,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DOLLARS AND
+Dialogue: 0,0:00:09.84,0:00:10.22,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}SAID,
+Dialogue: 0,0:00:10.58,0:00:11.02,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DOUBLE THIS
+Dialogue: 0,0:00:11.02,0:00:11.56,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}MONEY BEFORE
+Dialogue: 0,0:00:11.56,0:00:12.10,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}I RETURN
+Dialogue: 0,0:00:12.10,0:00:12.48,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}FROM MY
+Dialogue: 0,0:00:12.48,0:00:13.04,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}VACATION.
+Dialogue: 0,0:00:13.64,0:00:14.18,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DANIEL BOUGHT
+Dialogue: 0,0:00:14.18,0:00:14.88,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}PRODUCTS AND
+Dialogue: 0,0:00:14.88,0:00:15.78,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WORKED TIRELESSLY
+Dialogue: 0,0:00:15.78,0:00:16.22,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}TO SELL
+Dialogue: 0,0:00:16.22,0:00:16.54,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEM.
+Dialogue: 0,0:00:16.88,0:00:17.84,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}ALEX TRAVELLED,
+Dialogue: 0,0:00:18.04,0:00:18.90,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}EXPLORED CITIES,
+Dialogue: 0,0:00:19.16,0:00:19.62,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}AND DISCOVERED
+Dialogue: 0,0:00:19.62,0:00:20.08,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}A BUSINESS
+Dialogue: 0,0:00:20.08,0:00:20.90,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}OPPORTUNITY.
+Dialogue: 0,0:00:21.34,0:00:21.98,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}EVERYONE THOUGHT
+Dialogue: 0,0:00:21.98,0:00:22.24,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}HE WAS
+Dialogue: 0,0:00:22.24,0:00:23.06,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WASTING MONEY.
+Dialogue: 0,0:00:23.66,0:00:24.18,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}SIX MONTHS
+Dialogue: 0,0:00:24.18,0:00:24.66,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}LATER,
+Dialogue: 0,0:00:24.88,0:00:25.58,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DANIEL RETURNED
+Dialogue: 0,0:00:25.58,0:00:26.23,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WITH FORTY-TWO
+Dialogue: 0,0:00:26.23,0:00:27.22,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THOUSAND DOLLARS.
+Dialogue: 0,0:00:27.59,0:00:28.42,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}BUT ALEX
+Dialogue: 0,0:00:28.42,0:00:29.08,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}RETURNED WITH
+Dialogue: 0,0:00:29.08,0:00:29.89,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}SIXTY-EIGHT THOUSAND
+Dialogue: 0,0:00:29.89,0:00:30.94,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DOLLARS AND
+Dialogue: 0,0:00:30.94,0:00:31.34,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}A GROWING
+Dialogue: 0,0:00:31.34,0:00:31.94,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}BUSINESS!
+Dialogue: 0,0:00:32.50,0:00:32.88,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEIR FATHER
+Dialogue: 0,0:00:32.88,0:00:33.58,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}SMILED.
+Dialogue: 0,0:00:34.16,0:00:35.08,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DISCIPLINE CREATES
+Dialogue: 0,0:00:35.08,0:00:35.76,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}SUCCESS,
+Dialogue: 0,0:00:36.10,0:00:36.90,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}BUT CREATIVITY
+Dialogue: 0,0:00:36.90,0:00:38.52,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DISCOVERS OPPORTUNITIES.
+Dialogue: 0,0:00:39.10,0:00:39.94,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}NEVER JUDGE
+Dialogue: 0,0:00:39.94,0:00:40.78,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}SOMEONE'S FUTURE
+Dialogue: 0,0:00:40.78,0:00:41.24,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}BY THEIR
+Dialogue: 0,0:00:41.24,0:00:41.91,Rick,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}CHILDHOOD.

@@ -1,0 +1,15 @@
+Index eligibility with sequential scan disabled (tiny catalog):
+Nested Loop  (cost=4.44..17.82 rows=1 width=228)
+  Join Filter: (a.intent_id = i.id)
+  ->  Index Scan using help_aliases_pkey on help_aliases a  (cost=0.28..8.29 rows=1 width=64)
+        Index Cond: ((language = 'en'::text) AND (normalized = 'how do i upload a report'::text))
+  ->  Bitmap Heap Scan on help_intents i  (cost=4.16..9.51 rows=1 width=228)
+        Recheck Cond: (language = 'en'::text)
+        Filter: (version = '2.0-dev'::text)
+        ->  Bitmap Index Scan on help_intents_language_topic_key  (cost=0.00..4.16 rows=2 width=0)
+              Index Cond: (language = 'en'::text)
+
+Bitmap Heap Scan on help_aliases  (cost=144.16..154.87 rows=57 width=32)
+  Recheck Cond: (grams && '{" a "," do"," i "," re"," up",^ho,"a r","d a","do ",epo,how,"i u",lod,"o i","od ",ort,"ow ",plo,por,rep,rt$,upl,"w d"}'::text[])
+  ->  Bitmap Index Scan on help_alias_grams_idx  (cost=0.00..144.15 rows=57 width=0)
+        Index Cond: (grams && '{" a "," do"," i "," re"," up",^ho,"a r","d a","do ",epo,how,"i u",lod,"o i","od ",ort,"ow ",plo,por,rep,rt$,upl,"w d"}'::text[])

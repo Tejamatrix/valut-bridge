@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSocket } from './hooks/useSocket';
+import { useSocket, SERVER_URL } from './hooks/useSocket';
 import { useAudioCapture } from './hooks/useAudioCapture';
 import { SlotTabBar } from './components/SlotTabBar';
 import { SlotDetailsCard } from './components/SlotDetailsCard';
@@ -8,11 +8,34 @@ import { AudioVisualizer } from './components/AudioVisualizer';
 import { AudioSettings } from './components/AudioSettings';
 import { LatencyStats } from './components/LatencyStats';
 import { TestBeepCard } from './components/TestBeepCard';
+import { BikeExhaustCard } from './components/BikeExhaustCard';
+import { JetEngineCard } from './components/JetEngineCard';
+import type { BikeExhaustConfig, JetEngineConfig } from './types';
 import { Radio, ShieldCheck, AlertCircle, Users, User, Sparkles, Volume2, Flame } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [selectedSlot, setSelectedSlot] = useState<number>(1);
-  const [volumePercent, setVolumePercent] = useState<number>(200); // 200% loud default
+  const [volumePercent, setVolumePercent] = useState<number>(300); // Default 3x overdrive (max 8x)
+  const [bikeExhaust, setBikeExhaust] = useState<BikeExhaustConfig>({
+    active: false,
+    mixWithMic: true,
+    style: 'superbike',
+    targetRpm: 2200,
+    volume: 1.0,
+    revving: false,
+    shotsEnabled: true,
+    shotNonce: 0,
+  });
+  const [jetEngine, setJetEngine] = useState<JetEngineConfig>({
+    active: false,
+    mixWithMic: true,
+    style: 'airways',
+    throttle: 0.90,
+    volume: 1.6,
+    afterburner: true,
+    screechEnabled: false,
+    boomNonce: 0,
+  });
 
   const {
     isConnected: socketConnected,
@@ -28,7 +51,9 @@ export const App: React.FC = () => {
     setActiveAccount,
     setBroadcastMode,
     joinChannel,
+    joinAllChannels,
     leaveChannel,
+    leaveAllChannels,
     setMute,
     setDeaf,
     setVolume,
@@ -58,28 +83,56 @@ export const App: React.FC = () => {
     stopMic,
     analyserNode,
     setVolumeMultiplier,
+    rnnoiseEnabled,
+    setRnnoiseEnabled,
+    rnnoiseReady,
+    dspBypass,
+    setDspBypass,
+    cutThroughMode,
+    setCutThroughMode,
+    warMode,
+    setWarMode,
+    voiceFx,
+    setVoiceFx,
+    noiseFloorDb,
+    speechRmsDb,
+    snrDeltaDb,
+    rnnoiseVad,
+    resetSnrMetrics,
+    isRecordingWav,
+    wavProgressSec,
+    recordedWavUrl,
+    recordedModeLabel,
+    startWavRecording,
+    stopWavRecording,
+    clearRecordedWav,
   } = useAudioCapture({
     onAudioChunk: sendAudioChunk,
     onPttStateChange: sendPttState,
+    bikeExhaustConfig: bikeExhaust,
+    jetEngineConfig: jetEngine,
   });
 
   const handleVolumeChange = (newVal: number) => {
-    const clamped = Math.max(10, Math.min(500, newVal));
+    const clamped = Math.max(10, Math.min(800, newVal));
     setVolumePercent(clamped);
     setVolumeMultiplier(clamped / 100);
     setVolume(clamped / 100);
   };
 
-  // Sync initial volume on mount
+  // Sync volume on mount and whenever socket establishes connection
   useEffect(() => {
     setVolumeMultiplier(volumePercent / 100);
-    setVolume(volumePercent / 100);
-  }, [setVolumeMultiplier, setVolume]);
+    if (socketConnected) {
+      setVolume(volumePercent / 100);
+    }
+  }, [socketConnected, volumePercent, setVolumeMultiplier, setVolume]);
 
   // Account corresponding to the currently selected slot tab
   const selectedSlotAccount = accounts.find((a) => a.slot === selectedSlot);
+  const selectedSlotAccountId = selectedSlotAccount?.id;
 
-  // When switching slots in Individual mode, auto-target that slot's account
+  // When switching slots in Individual mode, auto-target that slot's account cleanly
   const handleSelectSlot = (slotNum: number) => {
     setSelectedSlot(slotNum);
     const targetAcc = accounts.find((a) => a.slot === slotNum);
@@ -88,12 +141,12 @@ export const App: React.FC = () => {
     }
   };
 
-  // Sync active account if selected slot changes
+  // Sync active account only when target account ID or mode actually changes (no object-ref churn loop)
   useEffect(() => {
-    if (selectedSlotAccount && broadcastMode === 'individual') {
-      setActiveAccount(selectedSlotAccount.id);
+    if (selectedSlotAccountId && broadcastMode === 'individual') {
+      setActiveAccount(selectedSlotAccountId);
     }
-  }, [selectedSlotAccount, broadcastMode, setActiveAccount]);
+  }, [selectedSlotAccountId, broadcastMode, setActiveAccount]);
 
   const channelConnected =
     broadcastMode === 'group'
@@ -152,14 +205,17 @@ export const App: React.FC = () => {
           </div>
 
           {/* WebSocket Status */}
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-[#141518] border border-[#2b2d31]">
+          <div
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-[#141518] border border-[#2b2d31]"
+            title={`Backend URL: ${SERVER_URL}`}
+          >
             <span
               className={`w-2 h-2 rounded-full ${
                 socketConnected ? 'bg-emerald-400 animate-pulse' : 'bg-red-500'
               }`}
             />
             <span className="text-gray-300 font-mono text-[11px]">
-              {socketConnected ? `WS: ${latencyMs}ms` : 'Offline'}
+              {socketConnected ? `WS: ${latencyMs}ms` : `Offline (${SERVER_URL.replace(/^https?:\/\//, '')})`}
             </span>
           </div>
         </div>
@@ -167,6 +223,16 @@ export const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+        {/* Offline Warning Banner */}
+        {!socketConnected && (
+          <div className="flex items-center space-x-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+            <span>
+              Backend is currently offline or waking up at <strong className="font-mono text-white">{SERVER_URL}</strong>. If you recently added <code className="bg-black/30 px-1 py-0.5 rounded text-white">VITE_SERVER_URL</code> in Vercel, remember to click <strong>Redeploy</strong> in Vercel!
+            </span>
+          </div>
+        )}
+
         {/* Error notification banner if any */}
         {errorMessage && (
           <div className="flex items-center space-x-3 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs shadow-md">
@@ -192,10 +258,13 @@ export const App: React.FC = () => {
             <SlotDetailsCard
               slotNumber={selectedSlot}
               account={selectedSlotAccount}
+              totalActiveAccounts={accounts.length}
               onAddAccount={addAccount}
               onRemoveAccount={removeAccount}
               onJoinChannel={(gId, chId, accId) => joinChannel(gId, chId, accId)}
+              onJoinAllChannels={(gId, chId) => joinAllChannels(gId, chId)}
               onLeaveChannel={(accId) => leaveChannel(accId)}
+              onLeaveAllChannels={() => leaveAllChannels()}
               onSetMute={(mute, accId) => setMute(mute, accId)}
               onSetDeaf={(deaf, accId) => setDeaf(deaf, accId)}
             />
@@ -239,20 +308,20 @@ export const App: React.FC = () => {
                     <input
                       type="range"
                       min="10"
-                      max="500"
-                      step="5"
+                      max="800"
+                      step="25"
                       value={volumePercent}
                       onChange={(e) => handleVolumeChange(parseInt(e.target.value, 10))}
                       className="flex-1 h-2 bg-[#141518] rounded-lg appearance-none cursor-pointer accent-amber-400"
                     />
-                    <span className="text-xs font-black font-mono text-amber-400 w-12 text-right">
-                      {volumePercent}%
+                    <span className="text-xs font-black font-mono text-amber-400 w-20 text-right">
+                      {volumePercent}% ({(volumePercent / 100).toFixed(1)}x)
                     </span>
                   </div>
 
                   {/* Preset Pills */}
-                  <div className="flex items-center space-x-1.5">
-                    {[50, 100, 200, 300].map((preset) => (
+                  <div className="flex items-center space-x-1.5 flex-wrap gap-1">
+                    {[100, 200, 300, 500, 800].map((preset) => (
                       <button
                         key={preset}
                         type="button"
@@ -263,25 +332,40 @@ export const App: React.FC = () => {
                             : 'bg-[#141518] hover:bg-[#202227] text-gray-300 border-[#2b2d31]'
                         }`}
                       >
-                        {preset}% {preset >= 300 ? '🔥' : ''}
+                        {preset / 100}x ({preset}%)
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* 300% PEAK OVERDRIVE Button */}
-                <button
-                  type="button"
-                  onClick={() => handleVolumeChange(300)}
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center space-x-2 border shadow-lg cursor-pointer ${
-                    volumePercent >= 300
-                      ? 'bg-amber-400 hover:bg-amber-300 text-black border-amber-300 shadow-amber-400/20 animate-pulse'
-                      : 'bg-[#141518] hover:bg-[#202227] text-amber-400 border-amber-400/40 hover:border-amber-400'
-                  }`}
-                >
-                  <Flame className="w-4 h-4" />
-                  <span>🔥 300% PEAK OVERDRIVE</span>
-                </button>
+                {/* WAR CRUSHER & 8x (800%) MAX OVERDRIVE Buttons */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setWarMode((w) => !w)}
+                    className={`py-2.5 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center space-x-2 border shadow-lg cursor-pointer ${
+                      warMode
+                        ? 'bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 text-white border-red-300 shadow-red-500/40'
+                        : 'bg-[#141518] hover:bg-[#202227] text-gray-300 border-[#2b2d31]'
+                    }`}
+                  >
+                    <Flame className="w-4 h-4" />
+                    <span>{warMode ? '🎛️ STUDIO EQ MAX: ON (SCULPTED LOUD)' : '🎙️ CLEAN 3:1 COMP MODE'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleVolumeChange(800)}
+                    className={`py-2.5 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center space-x-2 border shadow-lg cursor-pointer ${
+                      volumePercent >= 800
+                        ? 'bg-gradient-to-r from-red-600 via-amber-500 to-red-600 hover:opacity-90 text-white border-amber-300 shadow-amber-400/40'
+                        : 'bg-[#141518] hover:bg-[#202227] text-amber-400 border-amber-400/40 hover:border-amber-400'
+                    }`}
+                  >
+                    <Flame className="w-4 h-4" />
+                    <span>8x (800%) MAX OVERDRIVE</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -305,13 +389,30 @@ export const App: React.FC = () => {
               }
             />
 
-            {/* Audio VU Meter & Frequency Spectrum */}
+            {/* Audio VU Meter, SNR Readout & 10s WAV A/B Recorder */}
             <AudioVisualizer
               analyserNode={analyserNode}
               audioLevel={audioLevel}
               decibels={decibels}
               isSpeaking={isSpeaking}
               micActive={micActive}
+              rnnoiseEnabled={rnnoiseEnabled}
+              onToggleRnnoise={setRnnoiseEnabled}
+              rnnoiseReady={rnnoiseReady}
+              dspBypass={dspBypass}
+              onToggleDspBypass={setDspBypass}
+              noiseFloorDb={noiseFloorDb}
+              speechRmsDb={speechRmsDb}
+              snrDeltaDb={snrDeltaDb}
+              rnnoiseVad={rnnoiseVad}
+              onResetSnr={resetSnrMetrics}
+              isRecordingWav={isRecordingWav}
+              wavProgressSec={wavProgressSec}
+              recordedWavUrl={recordedWavUrl}
+              recordedModeLabel={recordedModeLabel}
+              onStartWavRecording={startWavRecording}
+              onStopWavRecording={stopWavRecording}
+              onClearRecordedWav={clearRecordedWav}
             />
 
             {/* GOD-X APEX DSP Engine Controls */}
@@ -331,6 +432,10 @@ export const App: React.FC = () => {
               onStartMic={() => startMic()}
               onStopMic={stopMic}
               micError={micError}
+              cutThroughMode={cutThroughMode}
+              onToggleCutThrough={setCutThroughMode}
+              voiceFx={voiceFx}
+              onChangeVoiceFx={setVoiceFx}
             />
 
             {/* Latency & Telemetry */}
@@ -342,7 +447,29 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. HIGH-PITCH LOUD TEST BEEP (Respects Individual vs Combine Play) */}
+        {/* 3. JET ENGINE SPEAKER BLAST ADD-ON (Blasts Speakers Alongside Maxed Voice) */}
+        <JetEngineCard
+          config={jetEngine}
+          onChange={setJetEngine}
+          onAudioChunk={sendAudioChunk}
+          onPttStateChange={sendPttState}
+          micActive={micActive}
+          isSpeaking={isSpeaking}
+          voiceState={selectedSlotAccount?.voiceState || voiceState}
+        />
+
+        {/* 4. BIKE EXHAUST SOUND ADD-ON (Standalone Rev or Mix Behind Voice) */}
+        <BikeExhaustCard
+          config={bikeExhaust}
+          onChange={setBikeExhaust}
+          onAudioChunk={sendAudioChunk}
+          onPttStateChange={sendPttState}
+          micActive={micActive}
+          isSpeaking={isSpeaking}
+          voiceState={selectedSlotAccount?.voiceState || voiceState}
+        />
+
+        {/* 4. HIGH-PITCH LOUD TEST BEEP (Respects Individual vs Combine Play) */}
         <TestBeepCard
           beepState={beepState}
           onStartBeep={startTestBeep}

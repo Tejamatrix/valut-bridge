@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Event Delegation</title>
+    <style>
+        .completed {
+            text-decoration: line-through;
+            color: gray;
+        }
+        li {
+            cursor: pointer;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task Manager</h1>
+
+    <input id="taskInput" placeholder="Enter task">
+    <button id="addBtn">Add Task</button>
+
+    <ul id="taskList"></ul>
+
+    <script>
+        const input = document.querySelector("#taskInput");
+        const addBtn = document.querySelector("#addBtn");
+        const taskList = document.querySelector("#taskList");
+
+        const list = document.querySelector("#taskList");
+
+        list.addEventListener("click", function(event) {
+        console.log(event.target);
+        });
+
+        taskList.appendChild(list)
+
+        addBtn.addEventListener("click", function()
+    {
+        
+    })
+    </script>
+</body>
+</html>

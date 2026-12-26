@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -24,13 +24,31 @@ const botManager = new DiscordBotManager();
 // Mount REST routes
 app.use('/api', createApiRouter(botManager));
 
+// Fast health endpoint for keepalive pings
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({ ok: true, uptime: Math.round(process.uptime()) });
+});
+
+// Root health-check endpoint
+app.get('/', (req: Request, res: Response) => {
+  res.json({
+    status: 'online',
+    message: 'Discord Live Voice Bot Backend is Live and Ready!',
+    version: '1.0.0',
+    endpoints: {
+      status: '/api/status',
+      accounts: '/api/accounts',
+    },
+  });
+});
+
 // Serve production client build if exists
 const clientDistPath = path.resolve(process.cwd(), 'client', 'dist');
 if (fs.existsSync(clientDistPath)) {
   console.log(`[App] Serving production frontend build from: ${clientDistPath}`);
   app.use(express.static(clientDistPath));
   // Express 5 catch-all for SPA
-  app.use((req, res, next) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method === 'GET' && !req.path.startsWith('/api') && !req.path.startsWith('/socket.io')) {
       return res.sendFile(path.join(clientDistPath, 'index.html'));
     }
@@ -38,15 +56,17 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
-// Initialize Socket.io with binary transport enabled
+// Initialize Socket.io with binary transport enabled & zero compression overhead on live PCM
 const io = new SocketIOServer(server, {
   cors: {
     origin: '*',
     methods: ['GET', 'POST'],
   },
   maxHttpBufferSize: 1e7, // 10MB binary chunks supported
-  pingInterval: 10000,
-  pingTimeout: 5000,
+  pingInterval: 15000,
+  pingTimeout: 20000,
+  perMessageDeflate: false,
+  httpCompression: false,
 });
 
 io.on('connection', (socket) => {
@@ -99,7 +119,6 @@ io.on('connection', (socket) => {
   socket.on('add_account', async ({ token, slot }, callback) => {
     try {
       const summary = await botManager.addAccount(token, slot);
-      io.emit('multi_account_state', botManager.getMultiAccountState());
       if (typeof callback === 'function') callback({ success: true, account: summary });
     } catch (err: any) {
       if (typeof callback === 'function') callback({ success: false, error: err.message });
@@ -286,24 +305,35 @@ botManager.on('accountError', ({ slot, error }) => {
   io.emit('bot_error', `Slot #${slot} Error: ${error}`);
 });
 
-// Periodic heartbeat & stats broadcast every 500ms
+// Periodic heartbeat & stats broadcast every 1000ms (only when clients are connected)
 setInterval(() => {
+  if (io.engine.clientsCount === 0) return;
   io.emit('stream_stats', botManager.getAggregatedStreamStats());
   const vm = botManager.getVoiceManager();
   if (vm) {
     io.emit('voice_state', vm.getState());
   }
-}, 500);
+}, 1000);
 
-// Auto-login if defaultBotToken configured in .env
-if (config.defaultBotToken) {
-  console.log('[App] DISCORD_BOT_TOKEN found in environment. Attempting automatic login for Slot #1...');
-  botManager.addAccount(config.defaultBotToken).catch((err) => {
-    console.warn('[App] Automatic login failed:', err.message);
-  });
+// Restore saved account slots if present, or auto-login if defaultBotToken configured in .env
+botManager.restoreSavedSessions().then(() => {
+  if (config.defaultBotToken && botManager.getSessions().length === 0) {
+    console.log('[App] DISCORD_BOT_TOKEN found in environment. Attempting automatic login for Slot #1...');
+    botManager.addAccount(config.defaultBotToken).catch((err) => {
+      console.warn('[App] Automatic login failed:', err.message);
+    });
+  }
+});
+
+// Optional Render external keepalive self-ping
+const renderUrl = process.env.RENDER_EXTERNAL_URL;
+if (renderUrl) {
+  setInterval(() => {
+    fetch(`${renderUrl.replace(/\/+$/, '')}/api/health`).catch(() => {});
+  }, 10 * 60 * 1000);
 }
 
-server.listen(config.port, () => {
+server.listen(config.port, '0.0.0.0', () => {
   console.log(`
 =============================================================
   DISCORD LIVE VOICE BOT - MULTI-ACCOUNT BROADCASTER (UP TO 7)

@@ -11,7 +11,42 @@ import type {
   BroadcastMode,
 } from '../types';
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:4000';
+const rawServerUrl = (import.meta.env.VITE_SERVER_URL as string) || 'http://localhost:4000';
+export const SERVER_URL = rawServerUrl.replace(/\/+$/, '');
+const SAVED_SLOTS_KEY = 'discord_live_voice_slots_v1';
+
+function readSavedSlots(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(SAVED_SLOTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSlotToken(slot: number, token: string) {
+  try {
+    const current = readSavedSlots();
+    current[String(slot)] = token;
+    localStorage.setItem(SAVED_SLOTS_KEY, JSON.stringify(current));
+  } catch {}
+}
+
+function removeSavedSlot(slot: number) {
+  try {
+    const current = readSavedSlots();
+    delete current[String(slot)];
+    localStorage.setItem(SAVED_SLOTS_KEY, JSON.stringify(current));
+  } catch {}
+}
+
+function clearAllSavedSlots() {
+  try {
+    localStorage.removeItem(SAVED_SLOTS_KEY);
+  } catch {}
+}
 
 export function useSocket() {
   const [isConnected, setIsConnected] = useState(false);
@@ -37,23 +72,49 @@ export function useSocket() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
+  const lastGuildKeyRef = useRef<string>('');
+  const guildsInFlightRef = useRef<Promise<void> | null>(null);
+  const accountsRef = useRef(multiAccountState.accounts);
+  accountsRef.current = multiAccountState.accounts;
+  const restoredSlotsRef = useRef<Set<string>>(new Set());
+  const isRestoringRef = useRef<boolean>(false);
+  const prevServerCountRef = useRef<number>(0);
 
-  const refreshGuilds = useCallback(async (accountId?: string) => {
-    setIsLoadingGuilds(true);
-    try {
-      const url = accountId
-        ? `${SERVER_URL}/api/guilds?accountId=${encodeURIComponent(accountId)}`
-        : `${SERVER_URL}/api/guilds`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.success && data.guilds) {
-        setGuilds(data.guilds);
-      }
-    } catch (e) {
-      // Account might not be logged in yet
-    } finally {
-      setIsLoadingGuilds(false);
+  const refreshGuilds = useCallback(async (accountId?: string, forceKey?: string) => {
+    if (forceKey && lastGuildKeyRef.current === forceKey) {
+      return;
     }
+    if (guildsInFlightRef.current) {
+      return guildsInFlightRef.current;
+    }
+    if (forceKey) {
+      lastGuildKeyRef.current = forceKey;
+    }
+
+    const req = (async () => {
+      setIsLoadingGuilds(true);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10_000);
+      try {
+        const url = accountId
+          ? `${SERVER_URL}/api/guilds?accountId=${encodeURIComponent(accountId)}`
+          : `${SERVER_URL}/api/guilds`;
+        const res = await fetch(url, { signal: controller.signal });
+        const data = await res.json();
+        if (data.success && data.guilds) {
+          setGuilds(data.guilds);
+        }
+      } catch (e) {
+        // Account might not be logged in yet or timed out
+      } finally {
+        clearTimeout(timer);
+        setIsLoadingGuilds(false);
+        guildsInFlightRef.current = null;
+      }
+    })();
+
+    guildsInFlightRef.current = req;
+    return req;
   }, []);
 
   useEffect(() => {
@@ -69,6 +130,8 @@ export function useSocket() {
       setIsConnected(true);
       setErrorMessage(null);
       console.log('[Socket] Connected to backend');
+      restoredSlotsRef.current.clear();
+      lastGuildKeyRef.current = '';
       refreshGuilds();
     });
 
@@ -78,18 +141,61 @@ export function useSocket() {
     });
 
     socket.on('multi_account_state', (state: MultiAccountState) => {
+      // If backend restarted/woke empty while tab stayed open, reset restore marker so saved slots auto-rejoin
+      if (prevServerCountRef.current > 0 && state.accounts.length === 0) {
+        restoredSlotsRef.current.clear();
+      }
+      prevServerCountRef.current = state.accounts.length;
       setMultiAccountState(state);
-      // Auto-refresh guilds if active account changed
-      if (state.activeAccountId) {
-        refreshGuilds(state.activeAccountId);
+
+      // Auto-restore saved browser tokens for any slot missing on the backend
+      const saved = readSavedSlots();
+      const missingEntries = Object.entries(saved)
+        .filter(([slotStr, tok]) => {
+          const sNum = Number(slotStr);
+          return (
+            Boolean(tok) &&
+            !state.accounts.some((a) => a.slot === sNum) &&
+            !restoredSlotsRef.current.has(slotStr)
+          );
+        })
+        .sort((a, b) => Number(a[0]) - Number(b[0]));
+
+      if (missingEntries.length > 0 && !isRestoringRef.current) {
+        isRestoringRef.current = true;
+        (async () => {
+          for (const [slotStr, tok] of missingEntries) {
+            restoredSlotsRef.current.add(slotStr);
+            try {
+              await new Promise<void>((res, rej) => {
+                if (!socket.connected) return rej(new Error('Socket disconnected'));
+                socket.emit('add_account', { token: tok, slot: Number(slotStr) }, (ack: any) => {
+                  if (ack?.success) res();
+                  else rej(new Error(ack?.error || 'Restore failed'));
+                });
+              });
+            } catch (err: any) {
+              const msg = String(err?.message || '');
+              if (msg.includes('4004') || msg.includes('Invalid token') || msg.includes('Invalid/Expired')) {
+                removeSavedSlot(Number(slotStr));
+              }
+              console.warn(`[AutoRestore] Slot #${slotStr} failed:`, msg);
+            }
+          }
+          isRestoringRef.current = false;
+        })();
+      }
+
+      // Only refresh guilds when active online account or its guild count actually changes
+      const activeAcc = state.accounts.find((a) => a.id === state.activeAccountId) || state.accounts.find((a) => a.profile.status === 'online');
+      if (activeAcc && activeAcc.profile.status === 'online') {
+        const key = `${activeAcc.id}:${activeAcc.profile.guildCount}`;
+        refreshGuilds(activeAcc.id, key);
       }
     });
 
     socket.on('bot_profile', (profile: BotProfile | null) => {
       setBotProfile(profile);
-      if (profile && profile.status === 'online') {
-        refreshGuilds();
-      }
     });
 
     socket.on('voice_state', (state: VoiceStateInfo) => {
@@ -119,18 +225,26 @@ export function useSocket() {
       }
     }, 2000);
 
+    // Keep Render free tier awake while dashboard tab is open (every 4 minutes)
+    const healthInterval = setInterval(() => {
+      fetch(`${SERVER_URL}/api/health`).catch(() => {});
+    }, 4 * 60 * 1000);
+
     return () => {
       clearInterval(pingInterval);
+      clearInterval(healthInterval);
       socket.disconnect();
     };
   }, [refreshGuilds]);
 
   const fetchGuildChannels = useCallback(async (guildId: string, accountId?: string) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
     try {
       const url = accountId
         ? `${SERVER_URL}/api/guilds/${guildId}/channels?accountId=${encodeURIComponent(accountId)}`
         : `${SERVER_URL}/api/guilds/${guildId}/channels`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: controller.signal });
       const data = await res.json();
       if (data.success && data.channels) {
         setGuilds((prev) =>
@@ -138,19 +252,63 @@ export function useSocket() {
         );
         return data.channels;
       }
-    } catch (e) {}
+    } catch (e) {} finally {
+      clearTimeout(timer);
+    }
     return [];
   }, []);
 
   // Multi-Account Operations
   const addAccount = useCallback(async (token: string, slot?: number) => {
     setErrorMessage(null);
+
+    // Prefer fast, persistent WebSocket when connected (with safety timeout so UI never hangs)
+    if (socketRef.current && socketRef.current.connected) {
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const sock = socketRef.current!;
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          const err = new Error('Account login timed out waiting for server response (28s). Please retry.');
+          setErrorMessage(err.message);
+          reject(err);
+        }, 28_000);
+
+        sock.emit('add_account', { token, slot }, (res: any) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (res && res.success) {
+            const acc = res.account;
+            if (acc?.slot) saveSlotToken(acc.slot, token.trim());
+            const key = acc ? `${acc.id}:${acc.profile?.guildCount ?? 0}` : undefined;
+            refreshGuilds(acc?.id, key);
+            resolve(acc);
+          } else {
+            const err = new Error(res?.error || 'Failed to add account token.');
+            setErrorMessage(err.message);
+            reject(err);
+          }
+        });
+      });
+    }
+
+    // Fallback to HTTP REST endpoint
     try {
       const res = await fetch(`${SERVER_URL}/api/accounts/add`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, slot }),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(
+          'Backend returned an HTML response instead of JSON. Ensure your Render backend is running/awake and that VITE_SERVER_URL in Vercel is set to your Render URL (not your Vercel URL).'
+        );
+      }
+
       const data = await res.json();
       if (!data.success) {
         throw new Error(data.error || 'Failed to add account token.');
@@ -158,8 +316,11 @@ export function useSocket() {
       if (data.multiAccount) {
         setMultiAccountState(data.multiAccount);
       }
-      await refreshGuilds(data.account?.id);
-      return data.account;
+      const acc = data.account;
+      if (acc?.slot) saveSlotToken(acc.slot, token.trim());
+      const key = acc ? `${acc.id}:${acc.profile?.guildCount ?? 0}` : undefined;
+      refreshGuilds(acc?.id, key);
+      return acc;
     } catch (err: any) {
       setErrorMessage(err.message);
       throw err;
@@ -168,6 +329,10 @@ export function useSocket() {
 
   const removeAccount = useCallback(async (accountId: string) => {
     setErrorMessage(null);
+    const matching = accountsRef.current.find((a) => a.id === accountId);
+    if (matching?.slot) {
+      removeSavedSlot(matching.slot);
+    }
     try {
       const res = await fetch(`${SERVER_URL}/api/accounts/${encodeURIComponent(accountId)}`, {
         method: 'DELETE',
@@ -192,7 +357,9 @@ export function useSocket() {
         setErrorMessage(res.error);
       } else if (res && res.state) {
         setMultiAccountState(res.state);
-        refreshGuilds(accountId);
+        const acc = res.state.accounts?.find((a: any) => a.id === accountId);
+        const key = acc ? `${acc.id}:${acc.profile?.guildCount ?? 0}` : undefined;
+        refreshGuilds(accountId, key);
       }
     });
   }, [refreshGuilds]);
@@ -239,6 +406,7 @@ export function useSocket() {
   }, [addAccount]);
 
   const disconnectBot = useCallback(async () => {
+    clearAllSavedSlots();
     try {
       await fetch(`${SERVER_URL}/api/auth/disconnect`, { method: 'POST' });
       setBotProfile(null);
@@ -256,22 +424,64 @@ export function useSocket() {
   }, []);
 
   const joinChannel = useCallback((guildId: string, channelId: string, accountId?: string) => {
-    if (!socketRef.current) return;
+    if (!socketRef.current || !socketRef.current.connected) {
+      const err = new Error('Not connected to backend server.');
+      setErrorMessage(err.message);
+      return Promise.reject(err);
+    }
     setErrorMessage(null);
-    socketRef.current.emit('join_channel', { guildId, channelId, accountId }, (res: any) => {
-      if (res && !res.success) {
-        setErrorMessage(res.error);
-      }
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        const err = new Error('Timed out waiting for voice channel join (28s).');
+        setErrorMessage(err.message);
+        reject(err);
+      }, 28_000);
+      socketRef.current!.emit('join_channel', { guildId, channelId, accountId }, (res: any) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (res && res.success) {
+          resolve(res.state);
+        } else {
+          const err = new Error(res?.error || 'Failed to join voice channel.');
+          setErrorMessage(err.message);
+          reject(err);
+        }
+      });
     });
   }, []);
 
   const joinAllChannels = useCallback((guildId: string, channelId: string) => {
-    if (!socketRef.current) return;
+    if (!socketRef.current || !socketRef.current.connected) {
+      const err = new Error('Not connected to backend server.');
+      setErrorMessage(err.message);
+      return Promise.reject(err);
+    }
     setErrorMessage(null);
-    socketRef.current.emit('join_all_channel', { guildId, channelId }, (res: any) => {
-      if (res && !res.success) {
-        setErrorMessage(res.error);
-      }
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        const err = new Error('Timed out waiting for bots to join voice channel (28s).');
+        setErrorMessage(err.message);
+        reject(err);
+      }, 28_000);
+      socketRef.current!.emit('join_all_channel', { guildId, channelId }, (res: any) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (res && res.success) {
+          resolve(res.states);
+        } else {
+          const err = new Error(res?.error || 'Failed to deploy bots to voice channel.');
+          setErrorMessage(err.message);
+          reject(err);
+        }
+      });
     });
   }, []);
 

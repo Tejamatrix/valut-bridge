@@ -1,0 +1,229 @@
+[
+  {
+    "file": "Maternal-and-Newborn-Health-Coverage-Database-December-2023.xlsx",
+    "size": 3049248,
+    "sha256": "8597fefb4b8c608483224450a115e28c5eee5783ee851f35209b18b549fd22b2",
+    "worksheets": [
+      {
+        "name": "Index",
+        "nonempty_rows": 22,
+        "columns": 25
+      },
+      {
+        "name": "Long",
+        "nonempty_rows": 25459,
+        "columns": 16
+      },
+      {
+        "name": "Pivot",
+        "nonempty_rows": 675,
+        "columns": 15
+      },
+      {
+        "name": "Global and Regional Aggregates",
+        "nonempty_rows": 1136,
+        "columns": 9
+      },
+      {
+        "name": "Global and Regional Trends",
+        "nonempty_rows": 960,
+        "columns": 9
+      },
+      {
+        "name": "ANC1",
+        "nonempty_rows": 687,
+        "columns": 17
+      },
+      {
+        "name": "ANC4",
+        "nonempty_rows": 504,
+        "columns": 17
+      },
+      {
+        "name": "BIRTH18",
+        "nonempty_rows": 371,
+        "columns": 16
+      },
+      {
+        "name": "CSEC",
+        "nonempty_rows": 541,
+        "columns": 17
+      },
+      {
+        "name": "INSTDEL",
+        "nonempty_rows": 1051,
+        "columns": 17
+      },
+      {
+        "name": "SAB",
+        "nonempty_rows": 2200,
+        "columns": 18
+      },
+      {
+        "name": "DEMAND_FP",
+        "nonempty_rows": 500,
+        "columns": 10
+      },
+      {
+        "name": "PNCMOM",
+        "nonempty_rows": 217,
+        "columns": 17
+      },
+      {
+        "name": "PNCNB",
+        "nonempty_rows": 201,
+        "columns": 17
+      }
+    ]
+  },
+  {
+    "file": "MediQuest_AI_2027_Gate_1_Proposal_Template_v1.0 (1).pdf",
+    "size": 1424771,
+    "sha256": "9ee16916a40ed8e26058167217778a883bd75de73cc70733bd291758e3189e21"
+  },
+  {
+    "file": "dataverse_files.zip",
+    "size": 496704,
+    "sha256": "09935e4d4118e3ecbe957f456e33267dfffff54697f036344aca1bc14a5fa860",
+    "members": [
+      {
+        "name": "10206Data_collection_tool_English.pdf",
+        "bytes": 205046
+      },
+      {
+        "name": "intents.csv",
+        "bytes": 72309,
+        "rows": 503,
+        "columns": [
+          "id",
+          "tag",
+          "context_set",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      {
+        "name": "mother_intents_patterns_responses_data.json",
+        "bytes": 442340,
+        "entries": 503,
+        "patterns": 698,
+        "responses": 701
+      },
+      {
+        "name": "mother_question_and_answer_pairs_data.json",
+        "bytes": 268975,
+        "entries": 501
+      },
+      {
+        "name": "patterns.csv",
+        "bytes": 98071,
+        "rows": 698,
+        "columns": [
+          "id",
+          "intent_id",
+          "content",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      {
+        "name": "responses.csv",
+        "bytes": 270932,
+        "rows": 701,
+        "columns": [
+          "id",
+          "intent_id",
+          "content",
+          "created_at",
+          "updated_at"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "image(1).webp",
+    "size": 24758,
+    "sha256": "a08aaa186f6e77f48e3a57356c49112ba580a94636ab4ed3a916a2925072c29e"
+  },
+  {
+    "file": "maternal+health+risk (1).zip",
+    "size": 3342,
+    "sha256": "84f0de0d647bb217ff7224ff265afadf27eb65c5483baaf1cfcc59abadeb75b1",
+    "members": [
+      {
+        "name": "Maternal Health Risk Data Set.csv",
+        "bytes": 30290,
+        "rows": 1014,
+        "columns": [
+          "Age",
+          "SystolicBP",
+          "DiastolicBP",
+          "BS",
+          "BodyTemp",
+          "HeartRate",
+          "RiskLevel"
+        ],
+        "distinct_rows": 452,
+        "label_counts": {
+          "high risk": 272,
+          "low risk": 406,
+          "mid risk": 336
+        }
+      }
+    ]
+  },
+  {
+    "file": "maternal+health+risk (2).zip",
+    "size": 3342,
+    "sha256": "84f0de0d647bb217ff7224ff265afadf27eb65c5483baaf1cfcc59abadeb75b1",
+    "members": [
+      {
+        "name": "Maternal Health Risk Data Set.csv",
+        "bytes": 30290,
+        "rows": 1014,
+        "columns": [
+          "Age",
+          "SystolicBP",
+          "DiastolicBP",
+          "BS",
+          "BodyTemp",
+          "HeartRate",
+          "RiskLevel"
+        ],
+        "distinct_rows": 452,
+        "label_counts": {
+          "high risk": 272,
+          "low risk": 406,
+          "mid risk": 336
+        }
+      }
+    ]
+  },
+  {
+    "file": "maternal+health+risk.zip",
+    "size": 3342,
+    "sha256": "84f0de0d647bb217ff7224ff265afadf27eb65c5483baaf1cfcc59abadeb75b1",
+    "members": [
+      {
+        "name": "Maternal Health Risk Data Set.csv",
+        "bytes": 30290,
+        "rows": 1014,
+        "columns": [
+          "Age",
+          "SystolicBP",
+          "DiastolicBP",
+          "BS",
+          "BodyTemp",
+          "HeartRate",
+          "RiskLevel"
+        ],
+        "distinct_rows": 452,
+        "label_counts": {
+          "high risk": 272,
+          "low risk": 406,
+          "mid risk": 336
+        }
+      }
+    ]
+  }
+]

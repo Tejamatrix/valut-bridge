@@ -1,7 +1,17 @@
-import { Client } from 'discord.js-selfbot-v13';
+import { Client, Options } from 'discord.js-selfbot-v13';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
 import { DiscordVoiceManager, VoiceStateInfo } from './voiceManager.js';
-import { LiveAudioStreamer, TestBeepOptions, TestBeepState, StreamStats } from '../audio/audioStreamer.js';
+import {
+  LiveAudioStreamer,
+  TestBeepOptions,
+  TestBeepState,
+  StreamStats,
+  createStudioOpusEncoder,
+  encodePcmFrameToOpus,
+  FRAME_SIZE_BYTES,
+} from '../audio/audioStreamer.js';
 
 export interface BotProfile {
   id: string;
@@ -66,9 +76,49 @@ export class DiscordBotManager extends EventEmitter {
   private sessions: Map<string, AccountSession> = new Map();
   private activeAccountId: string | null = null;
   private broadcastMode: BroadcastMode = 'group';
+  private currentOutputVolume: number = 3.0; // Default 3x overdrive (max 8x)
+  private isSpeaking: boolean = false;
+  private sharedOpusEncoder: any;
+  private sharedScratchBuf: Buffer = Buffer.alloc(FRAME_SIZE_BYTES);
+  private readonly sessionStorePath: string = path.resolve(process.cwd(), '.runtime_sessions.json');
 
   constructor() {
     super();
+    this.sharedOpusEncoder = createStudioOpusEncoder();
+  }
+
+  private saveSessionsToDisk() {
+    try {
+      const list = Array.from(this.sessions.values())
+        .filter((s) => s.profile.status === 'online' && Boolean(s.token))
+        .sort((a, b) => a.slot - b.slot)
+        .map((s) => ({ slot: s.slot, token: s.token }));
+      fs.writeFileSync(this.sessionStorePath, JSON.stringify(list, null, 2), 'utf8');
+    } catch (err: any) {
+      console.warn('[AccountManager] Failed to persist sessions:', err?.message || err);
+    }
+  }
+
+  public async restoreSavedSessions(): Promise<void> {
+    try {
+      if (!fs.existsSync(this.sessionStorePath)) return;
+      const raw = fs.readFileSync(this.sessionStorePath, 'utf8');
+      const entries = JSON.parse(raw);
+      if (!Array.isArray(entries) || entries.length === 0) return;
+
+      console.log(`[AccountManager] Restoring ${entries.length} persisted account slot(s) from disk...`);
+      for (const entry of entries) {
+        if (!entry || typeof entry.token !== 'string' || !entry.token.trim()) continue;
+        const slotNum = Number(entry.slot);
+        try {
+          await this.addAccount(entry.token, Number.isFinite(slotNum) ? slotNum : undefined);
+        } catch (err: any) {
+          console.warn(`[AccountManager] Could not restore Slot #${slotNum}:`, err?.message || err);
+        }
+      }
+    } catch (err: any) {
+      console.warn('[AccountManager] Failed reading persisted sessions:', err?.message || err);
+    }
   }
 
   public getBroadcastMode(): BroadcastMode {
@@ -76,9 +126,30 @@ export class DiscordBotManager extends EventEmitter {
   }
 
   public setBroadcastMode(mode: BroadcastMode, targetAccountId?: string): MultiAccountState {
+    const prevMode = this.broadcastMode;
     this.broadcastMode = mode;
     if (targetAccountId && this.sessions.has(targetAccountId)) {
       this.activeAccountId = targetAccountId;
+    }
+    if (mode === 'group') {
+      for (const session of this.sessions.values()) {
+        session.isVoiceMerged = true;
+        if (this.isSpeaking && session.voiceManager?.isConnected()) {
+          session.voiceManager.ensurePlaying();
+          session.streamer.setSpeakingState(true);
+        }
+      }
+    } else if (prevMode === 'group' && this.isSpeaking) {
+      // Leaving group -> individual: silence non-active accounts cleanly without interrupting active
+      const active = this.getActiveSession();
+      for (const session of this.sessions.values()) {
+        if (active && session.id === active.id) {
+          session.voiceManager?.ensurePlaying();
+          session.streamer.setSpeakingState(true);
+        } else {
+          session.streamer.setSpeakingState(false);
+        }
+      }
     }
     console.log(`[AccountManager] Broadcast mode switched to: ${mode.toUpperCase()} (Active target: ${this.activeAccountId || 'None'})`);
     this.emitAccountsChanged();
@@ -87,8 +158,17 @@ export class DiscordBotManager extends EventEmitter {
 
   public setActiveAccount(accountId: string): MultiAccountState {
     if (this.sessions.has(accountId)) {
+      const prevId = this.activeAccountId;
       this.activeAccountId = accountId;
       console.log(`[AccountManager] Active target account set to: ${this.sessions.get(accountId)?.profile.username} (${accountId})`);
+      if (this.isSpeaking && this.broadcastMode === 'individual' && prevId !== accountId) {
+        if (prevId && this.sessions.has(prevId)) {
+          this.sessions.get(prevId)!.streamer.setSpeakingState(false);
+        }
+        const next = this.sessions.get(accountId)!;
+        next.voiceManager?.ensurePlaying();
+        next.streamer.setSpeakingState(true);
+      }
       this.emitAccountsChanged();
     }
     return this.getMultiAccountState();
@@ -133,75 +213,107 @@ export class DiscordBotManager extends EventEmitter {
       throw new Error(`Maximum limit of ${DiscordBotManager.MAX_SLOTS} accounts reached. Please disconnect an account first.`);
     }
 
-    let trimmed = token.trim();
-    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    let trimmed = token
+      .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '') // Strip zero-width & non-breaking spaces from mobile copy-paste
+      .trim();
+    if (
+      (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+      (trimmed.startsWith('`') && trimmed.endsWith('`'))
+    ) {
       trimmed = trimmed.slice(1, -1).trim();
     }
-    if (trimmed.startsWith('DISCORD_TOKEN=')) trimmed = trimmed.replace('DISCORD_TOKEN=', '').trim();
-    if (trimmed.startsWith('TOKEN=')) trimmed = trimmed.replace('TOKEN=', '').trim();
+    trimmed = trimmed.replace(/^(DISCORD_TOKEN=|TOKEN=|Authorization:\s*)/i, '').trim();
 
     if (!trimmed) {
       throw new Error('Discord token cannot be empty.');
     }
 
-    // Verify token with Discord REST API first
-    const checkUserRes = await fetch('https://discord.com/api/v9/users/@me', {
-      headers: {
-        Authorization: trimmed,
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/1.0.9210 Chrome/134.0.6998.205 Electron/35.3.0 Safari/537.36',
-      },
-    });
+    const isBotToken = /^Bot\s+/i.test(trimmed);
+    // Remove prefix & any accidental newlines/spaces inside pasted token
+    let rawToken = trimmed.replace(/^(Bot|Bearer)\s+/i, '').replace(/\s+/g, '');
+    const mfaMatch = rawToken.match(/(?:mfa\.[A-Za-z0-9_-]{20,}|[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{15,})/);
+    if (mfaMatch) {
+      rawToken = mfaMatch[0];
+    }
+    const tokenParts = rawToken.split('.');
 
-    let userData: any = null;
-    let isBotToken = false;
-
-    if (checkUserRes.ok) {
-      userData = await checkUserRes.json();
-    } else {
-      // Check bot token
-      const botCheckRes = await fetch('https://discord.com/api/v9/users/@me', {
-        headers: {
-          Authorization: trimmed.startsWith('Bot ') ? trimmed : `Bot ${trimmed}`,
-        },
-      });
-      if (botCheckRes.ok) {
-        trimmed = trimmed.startsWith('Bot ') ? trimmed : `Bot ${trimmed}`;
-        userData = await botCheckRes.json();
-        isBotToken = true;
-      } else {
-        throw new Error(
-          `Discord rejected this token (${checkUserRes.status} Unauthorized). Please make sure you copied the token correctly from Bluecord Settings -> Account -> Copy Token.`
-        );
-      }
+    if (!rawToken.startsWith('mfa.') && tokenParts.length !== 3) {
+      throw new Error(
+        'Invalid token format (expected 3 dot-separated segments). Re-copy the full user token cleanly.'
+      );
     }
 
-    const userId = userData.id;
+    // Extract Discord user ID directly from token's base64 segment (bypasses Discord REST API 429 rate-limits on Render shared IPs!)
+    let preliminaryUserId = '';
+    if (tokenParts.length >= 2 && tokenParts[0]) {
+      try {
+        const decoded = Buffer.from(tokenParts[0], 'base64').toString('utf8').trim();
+        if (/^\d{15,22}$/.test(decoded)) {
+          preliminaryUserId = decoded;
+        }
+      } catch {}
+    }
 
-    // Check if account is already added
-    if (this.sessions.has(userId)) {
-      const existing = this.sessions.get(userId)!;
+    if (preliminaryUserId && this.sessions.has(preliminaryUserId)) {
+      const existing = this.sessions.get(preliminaryUserId)!;
       throw new Error(`Account "${existing.profile.username}" is already connected in Slot #${existing.slot}.`);
     }
 
-    console.log(`[AccountManager] Adding Account in Slot #${slot}: ${userData.username}#${userData.discriminator || '0'} (ID: ${userId})`);
+    const sessionId = preliminaryUserId || `pending_${Date.now()}_${slot}`;
+    console.log(`[AccountManager] Connecting Slot #${slot} directly via Discord Gateway (ID: ${preliminaryUserId || 'pending'})...`);
 
     // Create dedicated audio streamer and client for this account
     const streamer = new LiveAudioStreamer();
+    streamer.setVolume(this.currentOutputVolume);
     const client = new (Client as any)({
       checkUpdate: false,
       autoRedeemNitro: false,
+      // Never sleep silently for minutes on Render shared-IP 429 rate limits
+      rejectOnRateLimit: (info: { timeout: number }) => info.timeout > 1500,
+      restRequestTimeout: 8_000,
+      retryLimit: 0,
+      // Ready almost immediately after Discord Gateway handshake without stalling 3-15s on unavailable guilds
+      waitGuildTimeout: 250,
+      // Keep only caches needed for voice/channels/users; drop heavy message/presence/thread bloat on Render CPU
+      makeCache: (Options as any).cacheWithLimits({
+        MessageManager: 0,
+        PresenceManager: 0,
+        ReactionManager: 0,
+        ReactionUserManager: 0,
+        GuildBanManager: 0,
+        GuildInviteManager: 0,
+        GuildEmojiManager: 0,
+        GuildStickerManager: 0,
+        ThreadManager: 0,
+        ThreadMemberManager: 0,
+        GuildScheduledEventManager: 0,
+        StageInstanceManager: 0,
+      }),
     }) as Client;
+
+    // WebSocketManager.connect() calls `GET /gateway` via REST before opening WSS.
+    // On Render's shared IP Discord REST returns 429, stalling login inside RequestHandler.
+    // Short-circuit `GET /gateway` to Discord's canonical gateway URL so WSS connects directly.
+    const rest = (client as any).rest;
+    if (rest && typeof rest.request === 'function') {
+      const origRestRequest = rest.request.bind(rest);
+      rest.request = (method: string, url: string, options: any) => {
+        if (method === 'get' && url === '/gateway') {
+          return Promise.resolve({ url: 'wss://gateway.discord.gg' });
+        }
+        return origRestRequest(method, url, options);
+      };
+    }
 
     let voiceManager: DiscordVoiceManager | null = null;
 
     const initialProfile: BotProfile = {
-      id: userId,
-      username: userData.username,
-      discriminator: userData.discriminator || '0',
-      tag: `${userData.username}#${userData.discriminator || '0'}`,
-      avatarUrl: userData.avatar
-        ? `https://cdn.discordapp.com/avatars/${userId}/${userData.avatar}.png`
-        : null,
+      id: sessionId,
+      username: `Slot #${slot}`,
+      discriminator: '0',
+      tag: `Slot #${slot}`,
+      avatarUrl: null,
       status: 'connecting',
       ping: 0,
       guildCount: 0,
@@ -209,29 +321,116 @@ export class DiscordBotManager extends EventEmitter {
     };
 
     const session: AccountSession = {
-      id: userId,
+      id: sessionId,
       slot,
-      token: trimmed,
+      token: rawToken,
       client,
       streamer,
-      voiceManager: null as any, // Set after client ready or init
+      voiceManager: null as any,
       profile: initialProfile,
-      isVoiceMerged: true, // Default to voice merged
+      isVoiceMerged: true,
     };
 
-    // Setup client events
-    client.on('ready', async () => {
-      console.log(`[AccountManager][Slot #${slot}] Connected to Gateway as ${client.user?.tag} (ID: ${client.user?.id})`);
+    let settled = false;
+    let lastStage = 'init';
+    let settleReady: (() => void) | null = null;
+    let rejectReady: ((err: any) => void) | null = null;
+    const readyPromise = new Promise<void>((resolve, reject) => {
+      settleReady = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      rejectReady = (err: any) => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      };
+    });
+
+    const onLoginDebug = (info: string) => {
+      const firstLine = String(info || '').trim().split('\n')[0]?.slice(0, 120) || '';
+      if (!firstLine) return;
+      if (
+        firstLine.includes('[CONNECT]') ||
+        firstLine.includes('[CONNECTED]') ||
+        firstLine.includes('Preparing') ||
+        firstLine.includes('Spawning') ||
+        firstLine.includes('Hit a 429') ||
+        firstLine.includes('Shard') ||
+        firstLine.includes('Identifying') ||
+        firstLine.includes('Session')
+      ) {
+        lastStage = firstLine;
+        console.log(`[AccountManager][Slot #${slot}] ${firstLine}`);
+      }
+    };
+    const onShardError = (err: any, shardId: number) => {
+      const msg = err?.message || String(err);
+      lastStage = `shardError(${shardId}): ${msg}`;
+      console.error(`[AccountManager][Slot #${slot}] Shard #${shardId} error:`, msg);
+    };
+    const onShardDisconnect = (event: any, shardId: number) => {
+      const code = event?.code ?? 'unknown';
+      const reason = event?.reason || '';
+      lastStage = `shardDisconnect(${shardId}): code=${code} ${reason}`.trim();
+      console.warn(`[AccountManager][Slot #${slot}] ${lastStage}`);
+      if (!settled && rejectReady) {
+        if (code === 4004) {
+          rejectReady(new Error('TOKEN_INVALID (Gateway close code 4004)'));
+        } else {
+          rejectReady(new Error(`Discord Gateway closed connection (code ${code}${reason ? `: ${reason}` : ''})`));
+        }
+      }
+    };
+    const cleanupLoginListeners = () => {
+      client.off('debug', onLoginDebug);
+      client.off('shardError', onShardError);
+      client.off('shardDisconnect', onShardDisconnect);
+    };
+
+    client.on('debug', onLoginDebug);
+    client.on('shardError', onShardError);
+    client.on('shardDisconnect', onShardDisconnect);
+
+    const loginTimeout = setTimeout(() => {
+      cleanupLoginListeners();
+      if (rejectReady) {
+        rejectReady(
+          new Error(
+            `Timed out waiting for Discord Gateway Ready (25s, stage: ${lastStage}). Please check your token or server network.`
+          )
+        );
+      }
+    }, 25_000);
+
+    // Setup client events BEFORE readyPromise resolves
+    client.on('ready', () => {
+      clearTimeout(loginTimeout);
+      cleanupLoginListeners();
+      const actualId = client.user!.id;
+      console.log(`[AccountManager][Slot #${slot}] Connected to Gateway as ${client.user?.tag} (ID: ${actualId})`);
+
+      // Re-key session if ID changed from pending temp ID
+      if (session.id !== actualId) {
+        this.sessions.delete(session.id);
+        session.id = actualId;
+        this.sessions.set(actualId, session);
+        if (this.activeAccountId === sessionId || !this.activeAccountId) {
+          this.activeAccountId = actualId;
+        }
+      }
+
       voiceManager = new DiscordVoiceManager(client, streamer);
       session.voiceManager = voiceManager;
 
       voiceManager.on('voiceStateChange', (state) => {
-        this.emit('voiceStateChange', { accountId: userId, slot, state });
+        this.emit('voiceStateChange', { accountId: actualId, slot, state });
         this.emitAccountsChanged();
       });
 
       session.profile = {
-        id: client.user!.id,
+        id: actualId,
         username: client.user!.username,
         discriminator: client.user!.discriminator || '0',
         tag: client.user!.tag || client.user!.username,
@@ -244,19 +443,26 @@ export class DiscordBotManager extends EventEmitter {
 
       this.emitAccountsChanged();
       this.emit('accountReady', this.getAccountSummary(session));
+      if (settleReady) settleReady();
     });
 
     client.on('error', (err: any) => {
+      clearTimeout(loginTimeout);
+      cleanupLoginListeners();
       console.error(`[AccountManager][Slot #${slot}] Gateway Error:`, err.message);
       session.profile.status = 'error';
       this.emitAccountsChanged();
-      this.emit('accountError', { accountId: userId, slot, error: err.message });
+      this.emit('accountError', { accountId: session.id, slot, error: err.message });
+      if (rejectReady) rejectReady(err);
     });
 
     client.on('invalidated', () => {
+      clearTimeout(loginTimeout);
+      cleanupLoginListeners();
       console.warn(`[AccountManager][Slot #${slot}] Session invalidated.`);
       session.profile.status = 'offline';
       this.emitAccountsChanged();
+      if (rejectReady) rejectReady(new Error('Discord session invalidated (invalid or expired token).'));
     });
 
     // streamer beep forwarder
@@ -264,28 +470,43 @@ export class DiscordBotManager extends EventEmitter {
       this.emit('beep_state', beepState);
     });
 
-    this.sessions.set(userId, session);
+    this.sessions.set(sessionId, session);
 
     // If no active account is selected, make this one active
     if (!this.activeAccountId) {
-      this.activeAccountId = userId;
+      this.activeAccountId = sessionId;
     }
 
     try {
-      await client.login(trimmed);
-      // If voiceManager not initialized yet (should be in ready), create it defensively
+      await Promise.all([client.login(rawToken), readyPromise]);
+      clearTimeout(loginTimeout);
+      // Ensure voiceManager is initialized
       if (!session.voiceManager) {
         session.voiceManager = new DiscordVoiceManager(client, streamer);
       }
+      this.saveSessionsToDisk();
       this.emitAccountsChanged();
       return this.getAccountSummary(session);
     } catch (err: any) {
-      this.sessions.delete(userId);
+      settled = true;
+      clearTimeout(loginTimeout);
+      cleanupLoginListeners();
+      this.sessions.delete(session.id);
+      if (this.activeAccountId === session.id) {
+        const remaining = this.sessions.values().next().value;
+        this.activeAccountId = remaining ? remaining.id : null;
+      }
       try {
         client.destroy();
         streamer.destroy();
       } catch {}
-      throw new Error(`Gateway connection failed for Slot #${slot}: ${err.message}`);
+      const msg = err?.message || String(err);
+      if (msg.includes('TOKEN_INVALID') || msg.includes('4004') || msg.toLowerCase().includes('invalid token')) {
+        throw new Error(
+          'Discord Gateway rejected this token (4004 Invalid/Expired Token). If you used this token earlier, Discord likely rotated or expired it—please copy a fresh user token from Bluecord/Discord.'
+        );
+      }
+      throw new Error(`Gateway login failed for Slot #${slot}: ${msg}`);
     }
   }
 
@@ -312,6 +533,7 @@ export class DiscordBotManager extends EventEmitter {
       this.activeAccountId = remaining ? remaining.id : null;
     }
 
+    this.saveSessionsToDisk();
     this.emitAccountsChanged();
   }
 
@@ -319,6 +541,7 @@ export class DiscordBotManager extends EventEmitter {
     const promises = Array.from(this.sessions.keys()).map((id) => this.removeAccount(id));
     await Promise.allSettled(promises);
     this.activeAccountId = null;
+    this.saveSessionsToDisk();
     this.emitAccountsChanged();
   }
 
@@ -374,7 +597,8 @@ export class DiscordBotManager extends EventEmitter {
   }
 
   public setOutputVolume(volume: number, accountId?: string) {
-    const vol = Math.max(0.1, Math.min(5.0, volume));
+    const vol = Math.max(0.1, Math.min(8.0, volume));
+    this.currentOutputVolume = vol;
     if (accountId && this.sessions.has(accountId)) {
       this.sessions.get(accountId)!.streamer.setVolume(vol);
     } else {
@@ -382,37 +606,73 @@ export class DiscordBotManager extends EventEmitter {
         session.streamer.setVolume(vol);
       }
     }
+    console.log(`[AccountManager] Set output volume to ${(vol * 100).toFixed(0)}% (Active sessions: ${this.sessions.size})`);
   }
 
   // --- AUDIO DISTRIBUTION ENGINE ---
 
   public pushAudioChunk(chunk: Buffer | ArrayBuffer) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+
     if (this.broadcastMode === 'group') {
-      // Group / Merged Mode: Broadcast identical audio chunk to ALL accounts with Voice Merge enabled
-      for (const session of this.sessions.values()) {
-        if (session.isVoiceMerged && session.voiceManager && session.voiceManager.isConnected()) {
-          session.streamer.pushAudioChunk(chunk);
+      const activeSessions = Array.from(this.sessions.values())
+        .filter((s) => s.isVoiceMerged && s.voiceManager && s.voiceManager.isConnected())
+        .sort((a, b) => a.slot - b.slot);
+      if (activeSessions.length === 0) return;
+
+      if (activeSessions.length === 1) {
+        // Single active bot: encode once at full 0 dBFS stereo/mono power
+        const opusPacket = encodePcmFrameToOpus(
+          this.sharedOpusEncoder,
+          buf,
+          this.currentOutputVolume,
+          this.sharedScratchBuf
+        );
+        activeSessions[0].voiceManager.ensurePlaying();
+        activeSessions[0].streamer.pushOpusPacket(opusPacket, buf.length);
+      } else {
+        // Multi-bot Joint Sync (2+ accounts): each bot encodes via its own stateful OpusEncoder
+        // using disjoint L/R + 90-deg allpass decorrelation so Discord never comb-cancels or +6 dB ducks them!
+        const total = activeSessions.length;
+        for (let idx = 0; idx < total; idx++) {
+          const session = activeSessions[idx];
+          session.voiceManager.ensurePlaying();
+          session.streamer.pushAudioChunk(buf, idx, total);
         }
       }
     } else {
-      // Individual Voice: Broadcast audio chunk ONLY to active target account
+      // Individual Voice: Broadcast audio chunk ONLY to active target account at exact same loudness
       const active = this.getActiveSession();
       if (active && active.voiceManager && active.voiceManager.isConnected()) {
-        active.streamer.pushAudioChunk(chunk);
+        const opusPacket = encodePcmFrameToOpus(
+          this.sharedOpusEncoder,
+          buf,
+          active.streamer.getVolume(),
+          this.sharedScratchBuf
+        );
+        active.voiceManager.ensurePlaying();
+        active.streamer.pushOpusPacket(opusPacket, buf.length);
       }
     }
   }
 
   public setSpeakingState(speaking: boolean) {
+    this.isSpeaking = speaking;
     if (this.broadcastMode === 'group') {
       for (const session of this.sessions.values()) {
         if (session.isVoiceMerged) {
+          if (speaking && session.voiceManager) {
+            session.voiceManager.ensurePlaying();
+          }
           session.streamer.setSpeakingState(speaking);
         }
       }
     } else {
       const active = this.getActiveSession();
       if (active) {
+        if (speaking && active.voiceManager) {
+          active.voiceManager.ensurePlaying();
+        }
         active.streamer.setSpeakingState(speaking);
       }
     }
@@ -487,21 +747,27 @@ export class DiscordBotManager extends EventEmitter {
   }
 
   public async joinAllToChannel(guildId: string, channelId: string): Promise<VoiceStateInfo[]> {
-    console.log(`[AccountManager] Joining ALL ${this.sessions.size} accounts into Guild ${guildId}, Channel ${channelId}...`);
-    const results: VoiceStateInfo[] = [];
-
-    for (const session of this.sessions.values()) {
-      if (session.voiceManager) {
+    console.log(`[AccountManager] Joining ALL ${this.sessions.size} accounts in parallel into Guild ${guildId}, Channel ${channelId}...`);
+    const errors: string[] = [];
+    const tasks = Array.from(this.sessions.values())
+      .filter((s) => Boolean(s.voiceManager))
+      .map(async (session) => {
         try {
-          const state = await session.voiceManager.joinChannel(guildId, channelId);
-          results.push(state);
+          return await session.voiceManager.joinChannel(guildId, channelId);
         } catch (err: any) {
           console.warn(`[AccountManager] Slot #${session.slot} failed to join channel:`, err.message);
+          errors.push(`Slot #${session.slot}: ${err.message}`);
+          return null;
         }
-      }
-    }
+      });
+
+    const settled = await Promise.all(tasks);
+    const results = settled.filter((r): r is VoiceStateInfo => r !== null);
 
     this.emitAccountsChanged();
+    if (results.length === 0 && errors.length > 0) {
+      throw new Error(errors[0]);
+    }
     return results;
   }
 
@@ -663,10 +929,12 @@ export class DiscordBotManager extends EventEmitter {
     if (!guild) return [];
 
     let channels: any = guild.channels.cache;
-    try {
-      channels = (await guild.channels.fetch()) as any;
-    } catch {
-      channels = guild.channels.cache;
+    if (!channels || channels.size === 0) {
+      try {
+        channels = (await guild.channels.fetch()) as any;
+      } catch {
+        channels = guild.channels.cache;
+      }
     }
 
     return this.extractVoiceChannels(channels);
